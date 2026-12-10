@@ -6,7 +6,10 @@
   const I18N = window.FXI18n;
   const $ = (s, r) => (r || document).querySelector(s);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const KEY_EFFECT = 'fxbro.effect';
+  const P = window.FXProject;
+  const G = window.FXGenerator;
+  const KEY_EFFECT = 'fxbro.effect'; // Sicherung aus Phase 1 (wird übernommen)
+  const KEY_PROJECT = 'fxbro.project';
   const KEY_PREFS = 'fxbro.prefs';
   const SR = 44100;
 
@@ -15,14 +18,75 @@
     { lang: 'de', theme: 'dark', gbs: false, loop: false, vol: 70 },
     readJson(KEY_PREFS) || {}
   );
-  let effect = E.normalizeEffect(readJson(KEY_EFFECT) || (EX[0] && EX[0].make()) || null);
+  const stored = loadStored();
+  let project = stored.project;
+  let cur = stored.cur;
+  let effect = project.effects[cur];
+  let fileName = stored.fileName || null;
+  let filePath = stored.filePath || null;
+  let dirty = !!stored.dirty;
   const sel = { step: 0, ch: 1 };
   let rendered = null;
   let renderTimer = 0;
 
   function readJson(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function savePrefs() { try { localStorage.setItem(KEY_PREFS, JSON.stringify(prefs)); } catch (e) { /* voll */ } }
-  function saveEffect() { try { localStorage.setItem(KEY_EFFECT, JSON.stringify(effect)); } catch (e) { /* voll */ } }
+  function loadStored() {
+    const st = readJson(KEY_PROJECT);
+    if (st && st.project) {
+      try {
+        const pr = P.normalize(st.project);
+        return { project: pr, cur: clamp(st.cur | 0, 0, pr.effects.length - 1), fileName: st.fileName, filePath: st.filePath, dirty: st.dirty };
+      } catch (e) { /* kaputt – neu anfangen */ }
+    }
+    const old = readJson(KEY_EFFECT);
+    const first = old ? E.normalizeEffect(old) : EX[0] ? EX[0].make() : E.defaultEffect();
+    return { project: P.create(first), cur: 0 };
+  }
+  function saveState() {
+    try { localStorage.setItem(KEY_PROJECT, JSON.stringify({ project, cur, fileName, filePath, dirty })); } catch (e) { /* voll */ }
+  }
+  /** Nach jeder Änderung am Projekt: als ungespeichert markieren und sichern. */
+  function touched() {
+    dirty = true;
+    saveState();
+    updateTitle();
+    updateListItem();
+  }
+
+  // ---------- Rückgängig / Wiederholen ----------
+  const undoStack = [], redoStack = [];
+  let lastTag = null, lastTime = 0;
+  function snapshot() { return JSON.stringify({ effects: project.effects, cur, step: sel.step, ch: sel.ch }); }
+  /** Merkt sich den Zustand VOR einer Änderung. Gleiche Markierung kurz hintereinander = ein Schritt (z. B. Schieberegler ziehen). */
+  function checkpoint(tag) {
+    const now = Date.now();
+    if (tag && tag === lastTag && now - lastTime < 1500) { lastTime = now; return; }
+    lastTag = tag || null; lastTime = now;
+    undoStack.push(snapshot());
+    if (undoStack.length > 200) undoStack.shift();
+    redoStack.length = 0;
+    updateUndoButtons();
+  }
+  function restore(snap) {
+    const d = JSON.parse(snap);
+    stop();
+    project = { effects: d.effects };
+    cur = clamp(d.cur, 0, project.effects.length - 1);
+    effect = project.effects[cur];
+    sel.step = clamp(d.step, 0, effect.steps.length - 1);
+    sel.ch = clamp(d.ch, 0, 3);
+    lastTag = null;
+    touched();
+    refreshAll();
+  }
+  function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); updateUndoButtons(); }
+  function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); updateUndoButtons(); }
+  function clearHistory() { undoStack.length = 0; redoStack.length = 0; lastTag = null; updateUndoButtons(); }
+  function updateUndoButtons() {
+    $('#btnUndo').disabled = !undoStack.length;
+    $('#btnRedo').disabled = !redoStack.length;
+  }
 
   const L = () => I18N[prefs.lang] || I18N.de;
   const t = (k) => L()[k];
@@ -55,6 +119,11 @@
     if (cell.pan !== 'C') s += `  ${cell.pan === 'L' ? '◧' : '◨'}`;
     return `<span class="tag">${tag}</span>${escapeHtml(s)}`;
   }
+  /** Verlässt ein Text-/Zahlenfeld, damit die Tastenkürzel wieder wirken. */
+  function leaveField() {
+    const a = document.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'SELECT')) a.blur();
+  }
   function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
   // ---------- Texte ----------
@@ -65,7 +134,9 @@
     $('#btnLang').textContent = prefs.lang === 'de' ? 'EN' : 'DE';
     if (window.native && window.native.setLanguage) window.native.setLanguage(prefs.lang);
     fillExamples();
+    fillGenerator();
     updatePlayButton();
+    updateTitle();
   }
 
   function fillExamples() {
@@ -93,6 +164,7 @@
       const fi = tr.querySelector('input');
       fi.addEventListener('focus', () => { sel.step = i; markSelection(); renderInspector(); });
       fi.addEventListener('change', () => {
+        checkpoint();
         st.frames = clamp(parseInt(fi.value, 10) || 1, 1, E.MAX_FRAMES);
         fi.value = st.frames;
         changed({ grid: false });
@@ -104,8 +176,8 @@
         const cell = st.ch[c];
         td.className = `cell ch${c + 1} ${cell.mode}` + (isMuted(c) ? ' muted-ch' : '') + (i === sel.step && c === sel.ch ? ' sel' : '');
         td.innerHTML = cellSummary(cell, c);
-        td.addEventListener('mousedown', (e) => { e.preventDefault(); select(i, c); });
-        td.addEventListener('dblclick', () => { cell.mode = cell.mode === 'play' ? 'hold' : 'play'; changed(); preview(); });
+        td.addEventListener('mousedown', (e) => { e.preventDefault(); leaveField(); select(i, c); });
+        td.addEventListener('dblclick', () => { checkpoint(); cell.mode = cell.mode === 'play' ? 'hold' : 'play'; changed(); preview(); });
         tr.appendChild(td);
       }
       tb.appendChild(tr);
@@ -155,7 +227,11 @@
     const inp = el('input');
     inp.type = 'range'; inp.min = min; inp.max = max; inp.step = 1; inp.value = value;
     const val = el('span', 'val', escapeHtml(fmt(value)));
-    inp.addEventListener('input', () => { const v = parseInt(inp.value, 10); val.textContent = fmt(v); onInput(v); changed({ inspector: false }); });
+    inp.addEventListener('input', () => {
+      const v = parseInt(inp.value, 10);
+      checkpoint(`s:${cur}:${sel.step}:${sel.ch}:${label}`);
+      val.textContent = fmt(v); onInput(v); changed({ inspector: false });
+    });
     inp.addEventListener('change', () => preview());
     row.appendChild(inp); row.appendChild(val);
     return row;
@@ -168,7 +244,7 @@
     for (const o of options) {
       const b = el('button', o.v === value ? 'on' : '', o.html || escapeHtml(o.label));
       if (o.title) b.title = o.title;
-      b.addEventListener('click', () => { onPick(o.v); changed(); preview(); });
+      b.addEventListener('click', () => { checkpoint(); onPick(o.v); changed(); preview(); });
       s.appendChild(b);
     }
     row.appendChild(s);
@@ -298,7 +374,7 @@
     const P = t('wavePresets');
     for (const k of Object.keys(E.WAVE_PRESETS)) {
       const b = el('button', 'btn small', escapeHtml(P[k] || k));
-      b.addEventListener('click', () => { effect.wave = E.makeWave(k); draw(); changed({ inspector: false }); preview(); });
+      b.addEventListener('click', () => { checkpoint(); effect.wave = E.makeWave(k); draw(); changed({ inspector: false }); preview(); });
       pr.appendChild(b);
     }
     s.appendChild(pr);
@@ -327,7 +403,7 @@
       const v = clamp(Math.round((1 - (e.clientY - r.top) / r.height) * 16 - 0.5), 0, 15);
       if (effect.wave[i] !== v) { effect.wave[i] = v; draw(); changed({ inspector: false, grid: false }); }
     }
-    cv.addEventListener('pointerdown', (e) => { drawing = true; cv.setPointerCapture(e.pointerId); paint(e); });
+    cv.addEventListener('pointerdown', (e) => { checkpoint(); drawing = true; cv.setPointerCapture(e.pointerId); paint(e); });
     cv.addEventListener('pointermove', (e) => { if (drawing) paint(e); });
     cv.addEventListener('pointerup', () => { if (drawing) { drawing = false; preview(); } });
     requestAnimationFrame(draw);
@@ -337,7 +413,7 @@
   // ---------- Änderungen ----------
   function changed(o) {
     o = o || {};
-    saveEffect();
+    touched();
     if (o.grid !== false) {
       const tr = $('#grid tbody').rows[sel.step];
       if (tr) {
@@ -367,6 +443,7 @@
   // ---------- Schritte bearbeiten ----------
   function addStep() {
     if (effect.steps.length >= E.MAX_STEPS) return;
+    checkpoint();
     const st = E.defaultStep();
     st.frames = effect.steps[sel.step].frames;
     effect.steps.splice(sel.step + 1, 0, st);
@@ -375,12 +452,14 @@
   }
   function dupStep() {
     if (effect.steps.length >= E.MAX_STEPS) return;
+    checkpoint();
     effect.steps.splice(sel.step + 1, 0, JSON.parse(JSON.stringify(effect.steps[sel.step])));
     sel.step++;
     structural();
   }
   function delStep() {
     if (effect.steps.length <= 1) return;
+    checkpoint();
     effect.steps.splice(sel.step, 1);
     sel.step = Math.min(sel.step, effect.steps.length - 1);
     structural();
@@ -388,13 +467,14 @@
   function moveStep(d) {
     const j = sel.step + d;
     if (j < 0 || j >= effect.steps.length) return;
+    checkpoint();
     const a = effect.steps;
     [a[sel.step], a[j]] = [a[j], a[sel.step]];
     sel.step = j;
     structural();
   }
   function structural() {
-    saveEffect();
+    touched();
     renderGrid();
     markSelection();
     renderInspector();
@@ -403,19 +483,236 @@
 
   function loadEffect(e) {
     stop();
+    checkpoint();
     effect = E.normalizeEffect(e);
+    project.effects[cur] = effect;
     sel.step = 0;
     sel.ch = firstUsedChannel();
+    touched();
+    refreshAll();
+  }
+
+  /** Alles neu zeichnen (nach Laden, Rückgängig, Effektwechsel). */
+  function refreshAll() {
+    sel.step = clamp(sel.step, 0, effect.steps.length - 1);
     $('#effectName').value = effect.name;
     updateTitle();
-    structural();
+    renderList();
+    renderGrid();
+    markSelection();
+    renderInspector();
+    scheduleRender();
+  }
+
+  // ---------- Effekt-Liste ----------
+  function fmtSecs(sec) { return sec.toFixed(2).replace('.', prefs.lang === 'de' ? ',' : '.') + ' s'; }
+  function renderList() {
+    const ol = $('#effectList');
+    ol.innerHTML = '';
+    project.effects.forEach((ef, i) => {
+      const li = el('li', i === cur ? 'sel' : '',
+        `<span class="idx">${String(i + 1).padStart(2, '0')}</span><span class="nm"></span><span class="len"></span>`);
+      li.querySelector('.nm').textContent = ef.name || t('untitled');
+      li.querySelector('.len').textContent = fmtSecs(E.duration(ef));
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); leaveField(); selectEffect(i); });
+      li.addEventListener('dblclick', () => play());
+      ol.appendChild(li);
+    });
+    const n = project.effects.length;
+    $('#effectCount').textContent = String(n);
+    $('#btnAddEffect').disabled = $('#btnDupEffect').disabled = n >= P.MAX_EFFECTS;
+    $('#btnDelEffect').disabled = n <= 1;
+    $('#btnEffUp').disabled = cur <= 0;
+    $('#btnEffDown').disabled = cur >= n - 1;
+    const li = ol.children[cur];
+    if (li) li.scrollIntoView({ block: 'nearest' });
+  }
+  function updateListItem() {
+    const li = $('#effectList').children[cur];
+    if (!li) return;
+    li.querySelector('.nm').textContent = effect.name || t('untitled');
+    li.querySelector('.len').textContent = fmtSecs(E.duration(effect));
+  }
+  function selectEffect(i) {
+    i = clamp(i, 0, project.effects.length - 1);
+    if (i === cur) return;
+    stop();
+    cur = i;
+    effect = project.effects[cur];
+    sel.step = 0;
+    sel.ch = firstUsedChannel();
+    saveState();
+    refreshAll();
+  }
+  function uniqueName(base) {
+    const names = new Set(project.effects.map((e) => e.name));
+    if (!names.has(base)) return base;
+    let n = 2;
+    while (names.has(`${base} ${n}`)) n++;
+    return `${base} ${n}`;
+  }
+  function insertEffect(ef) {
+    if (project.effects.length >= P.MAX_EFFECTS) { toast(t('maxEffects')); return; }
+    stop();
+    checkpoint();
+    project.effects.splice(cur + 1, 0, ef);
+    cur++;
+    effect = ef;
+    sel.step = 0;
+    sel.ch = firstUsedChannel();
+    touched();
+    refreshAll();
+  }
+  function addEffect() {
+    const ef = E.defaultEffect();
+    ef.name = uniqueName(t('newName'));
+    ef.steps[0].ch[1].mode = 'play';
+    insertEffect(ef);
+  }
+  function dupEffect() {
+    const ef = JSON.parse(JSON.stringify(effect));
+    ef.name = uniqueName(effect.name);
+    insertEffect(ef);
+  }
+  async function delEffect() {
+    if (project.effects.length <= 1) return;
+    if (!(await ask(t('delEffectConfirm')(effect.name || t('untitled'))))) return;
+    stop();
+    checkpoint();
+    project.effects.splice(cur, 1);
+    cur = Math.min(cur, project.effects.length - 1);
+    effect = project.effects[cur];
+    sel.step = 0;
+    sel.ch = firstUsedChannel();
+    touched();
+    refreshAll();
+  }
+  function moveEffect(d) {
+    const j = cur + d;
+    if (j < 0 || j >= project.effects.length) return;
+    checkpoint();
+    const a = project.effects;
+    [a[cur], a[j]] = [a[j], a[cur]];
+    cur = j;
+    touched();
+    renderList();
+  }
+
+  // ---------- Generator ----------
+  function fillGenerator() {
+    const box = $('#genButtons');
+    box.innerHTML = '';
+    const K = t('genKinds');
+    for (const kind of G.KINDS) {
+      const b = el('button', 'btn small');
+      b.textContent = K[kind];
+      b.title = t('genTitle');
+      b.addEventListener('click', () => {
+        const ef = G.generate(kind, { gbs: prefs.gbs, name: uniqueName(K[kind]) });
+        loadEffect(ef);
+        play();
+      });
+      box.appendChild(b);
+    }
+  }
+  function mutateEffect() {
+    const m = G.mutate(effect);
+    m.name = effect.name;
+    loadEffect(m);
+    play();
+  }
+
+  // ---------- Projektdateien ----------
+  const hasNative = () => !!(window.native && window.native.saveFile);
+  const inPreview = () => !!(window.claude && typeof window.claude.use === 'function');
+  const baseName = (p) => String(p).split(/[\\/]/).pop();
+
+  async function confirmDiscard() { return !dirty || ask(t('discardConfirm')); }
+
+  async function newProject() {
+    if (!(await confirmDiscard())) return;
+    stop();
+    const ef = E.defaultEffect();
+    ef.name = t('newName');
+    ef.steps[0].ch[1].mode = 'play';
+    project = P.create(ef);
+    cur = 0;
+    effect = project.effects[0];
+    fileName = filePath = null;
+    dirty = false;
+    sel.step = 0; sel.ch = 1;
+    clearHistory();
+    saveState();
+    refreshAll();
+  }
+
+  function openData(text, name, path) {
+    let pr;
+    try { pr = P.parse(text); } catch (e) { toast(t('openError')[e.message] || t('openError').read); return false; }
+    stop();
+    project = pr;
+    cur = 0;
+    effect = project.effects[0];
+    fileName = name;
+    filePath = path || null;
+    dirty = false;
+    sel.step = 0;
+    sel.ch = firstUsedChannel();
+    clearHistory();
+    saveState();
+    refreshAll();
+    toast(t('projectOpened')(name));
+    return true;
+  }
+
+  async function openProject() {
+    if (!(await confirmDiscard())) return;
+    if (window.native && window.native.openFile) {
+      const r = await window.native.openFile({ filters: [{ name: 'FX Bro', extensions: ['fxbro'] }] });
+      if (r) openData(new TextDecoder().decode(r.data), r.name, r.path);
+      return;
+    }
+    const fi = $('#fileInput');
+    fi.value = '';
+    fi.click();
+  }
+
+  async function saveProject(saveAs) {
+    const data = new TextEncoder().encode(P.serialize(project));
+    const def = fileName || `${t('untitled')}.fxbro`;
+    if (hasNative()) {
+      try {
+        const p = await window.native.saveFile({
+          path: saveAs ? null : filePath, defaultPath: def,
+          filters: [{ name: 'FX Bro', extensions: ['fxbro'] }], data,
+        });
+        if (!p) return false;
+        filePath = p;
+        fileName = baseName(p);
+      } catch (e) { toast(t('saveError')); return false; }
+    } else if (inPreview()) {
+      toast(t('projectPreview'));
+      return false;
+    } else {
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = def;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      fileName = def;
+    }
+    dirty = false;
+    saveState();
+    updateTitle();
+    toast(t('projectSaved')(fileName));
+    return true;
   }
   function firstUsedChannel() {
     for (let c = 0; c < 4; c++) if (effect.steps[0].ch[c].mode !== 'hold' && !isMuted(c)) return c;
     return 1;
   }
 
-  function updateTitle() { document.title = `${effect.name || 'FX'} – FX Bro`; }
+  function updateTitle() { document.title = `${dirty ? '• ' : ''}${fileName || t('untitled')} – FX Bro`; }
 
   // ---------- Wiedergabe ----------
   let actx = null, gain = null, src = null, startedAt = 0, playing = false, rafId = 0;
@@ -655,13 +952,35 @@
     });
   }
 
-  $('#btnNew').addEventListener('click', async () => {
-    if (!(await ask(t('newConfirm')))) return;
-    const e = E.defaultEffect();
-    e.name = t('newName');
-    e.steps[0].ch[1].mode = 'play';
-    loadEffect(e);
+  $('#btnNewProject').addEventListener('click', newProject);
+  $('#btnOpen').addEventListener('click', openProject);
+  $('#btnSave').addEventListener('click', () => saveProject(false));
+  $('#btnUndo').addEventListener('click', undo);
+  $('#btnRedo').addEventListener('click', redo);
+  $('#btnAddEffect').addEventListener('click', addEffect);
+  $('#btnDupEffect').addEventListener('click', dupEffect);
+  $('#btnDelEffect').addEventListener('click', delEffect);
+  $('#btnEffUp').addEventListener('click', () => moveEffect(-1));
+  $('#btnEffDown').addEventListener('click', () => moveEffect(1));
+  $('#btnMutate').addEventListener('click', mutateEffect);
+  $('#fileInput').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    f.text().then((txt) => openData(txt, f.name, null)).catch(() => toast(t('openError').read));
   });
+  if (window.native) {
+    if (window.native.onOpenPath) {
+      window.native.onOpenPath(async (p, data) => {
+        if (!(await confirmDiscard())) return;
+        openData(new TextDecoder().decode(data), baseName(p), p);
+      });
+    }
+    if (window.native.onSaveAndClose) {
+      window.native.onSaveAndClose(async () => { if (await saveProject(false)) window.close(); });
+    }
+    // Ungespeicherte Änderungen: das Programm fragt beim Schließen nach
+    window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  }
   $('#exampleSelect').addEventListener('change', async (e) => {
     const ex = EX.find((x) => x.id === e.target.value);
     e.target.value = '';
@@ -672,7 +991,7 @@
     loadEffect(eff);
     preview();
   });
-  $('#effectName').addEventListener('input', (e) => { effect.name = e.target.value; saveEffect(); updateTitle(); });
+  $('#effectName').addEventListener('input', (e) => { checkpoint(`name:${cur}`); effect.name = e.target.value; touched(); });
   $('#gbsMode').addEventListener('change', (e) => {
     prefs.gbs = e.target.checked; savePrefs();
     fillExamples();
@@ -681,7 +1000,7 @@
   $('#btnWav').addEventListener('click', exportWav);
   $('#btnLang').addEventListener('click', () => {
     prefs.lang = prefs.lang === 'de' ? 'en' : 'de'; savePrefs();
-    applyI18n(); renderGrid(); markSelection(); renderInspector();
+    applyI18n(); refreshAll();
   });
   $('#btnTheme').addEventListener('click', () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; savePrefs(); applyTheme(); });
   $('#btnAddStep').addEventListener('click', addStep);
@@ -694,8 +1013,19 @@
     if (!$('#confirm').hidden) return;
     const tag = e.target.tagName;
     const typing = tag === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number');
-    if (typing) { if (e.key === 'Escape' || e.key === 'Enter') e.target.blur(); return; }
     const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && !e.altKey) {
+      const k = e.key.toLowerCase();
+      let h = true;
+      if (k === 's') saveProject(e.shiftKey);
+      else if (k === 'o') openProject();
+      else if (k === 'n') newProject();
+      else if (!typing && k === 'z' && !e.shiftKey) undo();
+      else if (!typing && (k === 'y' || (k === 'z' && e.shiftKey))) redo();
+      else h = false;
+      if (h) { e.preventDefault(); return; }
+    }
+    if (typing) { if (e.key === 'Escape' || e.key === 'Enter') e.target.blur(); return; }
     let handled = true;
     if (e.key === ' ') togglePlay();
     else if (tag === 'INPUT' || tag === 'SELECT') handled = false; // Schieberegler behalten ihre Pfeiltasten
@@ -704,10 +1034,12 @@
     else if (e.key === 'ArrowLeft') select(sel.step, sel.ch - 1);
     else if (e.key === 'ArrowRight') select(sel.step, sel.ch + 1);
     else if (e.key === 'Delete' && ctrl) delStep();
-    else if (e.key === 'Delete' || e.key === 'Backspace') { effect.steps[sel.step].ch[sel.ch].mode = 'hold'; changed(); }
+    else if (e.key === 'PageUp') selectEffect(cur - 1);
+    else if (e.key === 'PageDown') selectEffect(cur + 1);
+    else if (e.key === 'Delete' || e.key === 'Backspace') { checkpoint(); effect.steps[sel.step].ch[sel.ch].mode = 'hold'; changed(); }
     else if (e.key === 'Insert') addStep();
     else if (ctrl && (e.key === 'd' || e.key === 'D')) dupStep();
-    else if (e.key === 'Enter') { const c = effect.steps[sel.step].ch[sel.ch]; c.mode = c.mode === 'play' ? 'hold' : 'play'; changed(); preview(); }
+    else if (e.key === 'Enter') { checkpoint(); const c = effect.steps[sel.step].ch[sel.ch]; c.mode = c.mode === 'play' ? 'hold' : 'play'; changed(); preview(); }
     else handled = false;
     if (handled) { e.preventDefault(); if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); }
   });
@@ -720,12 +1052,16 @@
   $('#effectName').value = effect.name;
   document.documentElement.dataset.theme = prefs.theme;
   sel.ch = firstUsedChannel();
-  updateTitle();
   applyI18n();
+  updateUndoButtons();
+  renderList();
   renderGrid();
   renderInspector();
   requestAnimationFrame(() => { markSelection(); });
 
   // Für Tests im Browser
-  window.FXBro = { get effect() { return effect; }, select, play, stop, loadEffect, getRendered };
+  window.FXBro = {
+    get effect() { return effect; }, get project() { return project; }, get dirty() { return dirty; },
+    select, selectEffect, play, stop, loadEffect, getRendered, undo, redo, openData,
+  };
 })();

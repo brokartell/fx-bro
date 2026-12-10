@@ -4,10 +4,10 @@ Editor für Game-Boy-Soundeffekte für Windows – auf Deutsch, umschaltbar auf 
 Der Klang entsteht in einem Nachbau des Game-Boy-Soundchips; fertige Effekte lassen sich als WAV
 in jeder Engine, in Videos usw. verwenden.
 
-> Stand: **Phase 1** – Klang-Engine und Editor für einen Effekt. Windows-Installer, Projektdateien,
-> automatische Updates und GB-Studio-Export folgen.
+> Stand: **Phase 2** – Klang-Engine, Editor, Projekte mit mehreren Effekten, Generator.
+> Windows-Installer, automatische Updates und GB-Studio-Export folgen.
 
-## Funktionen (Phase 1)
+## Funktionen
 
 - **Alle 4 Kanäle:** K1 Puls mit Sweep (Tonhöhe gleiten), K2 Puls, K3 Wave (eigene Wellenform zeichnen), K4 Rauschen
 - **Schritte:** bis zu 64 Schritte, jeder dauert 1–255 Game-Boy-Frames (≈ 16,7 ms)
@@ -16,6 +16,11 @@ in jeder Engine, in Videos usw. verwenden.
 - **GB-Studio-kompatibel:** Schalter, der nur K2 und K4 benutzt (K1 und K3 werden stummgeschaltet)
 - **Anzeige:** Übersicht des ganzen Effekts mit Abspielposition und ein Oszilloskop pro Kanal
 - **Abspielen** (Leertaste), Schleife, Lautstärke · **WAV-Export** (16 Bit, Stereo, normalisiert)
+- **Projekte:** bis zu 100 Effekte pro Projekt in einer Liste (neu, duplizieren, löschen, sortieren),
+  gespeichert als `.fxbro`-Datei (JSON); ungespeicherte Änderungen werden beim Schließen abgefragt
+- **Rückgängig / Wiederholen** für alle Änderungen
+- **Generator:** Münze, Sprung, Laser, Explosion, Treffer, Power-up, Blip, Zufall – plus „Variieren“
+  für kleine zufällige Abwandlungen; im GB-Studio-Modus nur mit Kanal 2 und 4
 - **Beispiele:** Münze, Sprung, Laser, Explosion, Treffer, Power-up, Blubb
 - Automatische Sicherung des aktuellen Effekts, helles/dunkles Design, Deutsch/Englisch
 
@@ -23,6 +28,10 @@ in jeder Engine, in Videos usw. verwenden.
 
 | Taste | Wirkung |
 | --- | --- |
+| Strg+N / Strg+O / Strg+S | Neues Projekt / Öffnen / Speichern |
+| Strg+Umschalt+S | Speichern unter |
+| Strg+Z / Strg+Y | Rückgängig / Wiederholen |
+| Bild↑ / Bild↓ | Voriger / nächster Effekt |
 | Leertaste | Abspielen / Stoppen |
 | Pfeiltasten | Feld wählen |
 | Enter / Doppelklick | Feld anschlagen ↔ weiter |
@@ -36,7 +45,7 @@ in jeder Engine, in Videos usw. verwenden.
 ```bash
 npm install
 npm start        # startet das Programm
-npm test         # prüft die Klang-Engine
+npm test         # prüft Klang-Engine, Projektdateien und Generator
 ```
 
 `src/index.html` läuft auch direkt im Browser (ohne Electron).
