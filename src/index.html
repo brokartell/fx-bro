@@ -203,30 +203,22 @@
   </div>
 
   <div id="about" class="modal" hidden>
-    <div class="modal-box about-box" role="dialog" aria-modal="true" aria-labelledby="aboutName">
+    <div class="modal-box about-box" role="dialog" aria-modal="true" aria-labelledby="aboutTitleText">
+      <h2 id="aboutTitleText" class="about-title" data-i18n="aboutHeading">Über FX Bro</h2>
       <div class="about-head">
         <img src="icon.png" width="56" height="56" alt="" class="brand-icon">
-        <div>
-          <div id="aboutName" class="about-name">FX Bro</div>
-          <div id="aboutVersion" class="muted"></div>
-        </div>
+        <div><b id="aboutName" class="about-name">FX Bro</b><br><span data-i18n="aboutText">Editor für Game-Boy-Soundeffekte.</span></div>
       </div>
-      <p data-i18n="aboutText">Editor für Game-Boy-Soundeffekte.</p>
-      <p class="about-credit"><span data-i18n="aboutBy">Entwickelt von</span> <b>Jens Niebisch</b><br>
-        <span data-i18n="aboutFor">für</span> <a href="https://bro-kartell.com/games.html" target="_blank" rel="noopener"><b>Bro Kartell Games</b></a></p>
-      <p class="about-credit"><a href="https://bro-kartell.com/fx-bro.html" target="_blank" rel="noopener">FX Bro Homepage</a> ·
+      <p><span data-i18n="aboutBy">Entwickelt von</span> <b>Jens Niebisch</b><br>
+        <span data-i18n="aboutFor">für</span> <b>Bro Kartell Games</b></p>
+      <p><a href="https://bro-kartell.com/fx-bro.html" target="_blank" rel="noopener">FX Bro Homepage</a> ·
         <a href="https://bro-kartell.com/impressum.html" target="_blank" rel="noopener" data-i18n="aboutImprint">Impressum</a></p>
-      <p class="about-credit">Feedback &amp; Bugs: <a href="mailto:fxbro@bro-kartell.com?subject=FX%20Bro%20Feedback" target="_blank" rel="noopener">fxbro@bro-kartell.com</a></p>
-      <div id="aboutUpdates" class="about-updates">
-        <button id="btnCheckUpdates" class="btn" data-i18n="checkUpdates">Nach Updates suchen</button>
-        <label class="switch">
-          <input id="autoUpdate" type="checkbox">
-          <span class="track"><span class="knob"></span></span>
-          <span data-i18n="autoUpdate">Beim Start automatisch suchen</span>
-        </label>
-      </div>
+      <p>Feedback &amp; Bugs: <a href="mailto:fxbro@bro-kartell.com?subject=FX%20Bro%20Feedback" target="_blank" rel="noopener">fxbro@bro-kartell.com</a></p>
+      <p class="about-hint">© <span id="aboutYear">2026</span> <span data-i18n="aboutRights">Jens Niebisch · Bro Kartell. Alle Rechte vorbehalten.</span><br>
+        <span data-i18n="aboutFiles">Projekte werden als .fxbro-Datei gespeichert, die aktuelle Arbeit wird zusätzlich automatisch gesichert.</span></p>
+      <p id="aboutUpdHint" class="about-hint"></p>
       <div class="modal-buttons">
-        <button id="aboutClose" class="btn primary" data-i18n="close">Schließen</button>
+        <button id="aboutClose" class="btn primary">OK</button>
       </div>
     </div>
   </div>

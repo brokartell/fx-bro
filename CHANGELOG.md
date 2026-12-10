@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+- „Über FX Bro“ aufgeräumt wie bei Pixel Bro: Version neben dem Namen, Copyright „Alle Rechte vorbehalten“, Hinweis zu Projektdateien und Updates, Knopf „OK“
+- Update-Knöpfe aus dem Fenster entfernt – sie stehen jetzt im Menü Hilfe
+
 ## 0.5.0
 - Neue Menüleiste oben wie bei Pixel Bro: Datei · Bearbeiten · Sound · Ansicht · Hilfe
 - „GB-Studio-kompatibel“ ist jetzt im Menü Sound (mit Haken, wenn an)

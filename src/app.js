@@ -1128,9 +1128,11 @@
     if (native && native.updateInfo && !appVersion) {
       try { appVersion = (await native.updateInfo()).version; } catch (e) { /* egal */ }
     }
-    $('#aboutVersion').textContent = appVersion ? t('versionLabel')(appVersion) : t('browserVersion');
-    $('#aboutUpdates').hidden = !(native && native.checkForUpdates);
-    $('#autoUpdate').checked = !!prefs.autoUpdate;
+    $('#aboutName').textContent = appVersion ? `FX Bro ${appVersion}` : `FX Bro · ${t('browserVersion')}`;
+    $('#aboutYear').textContent = String(new Date().getFullYear());
+    const upd = $('#aboutUpdHint');
+    upd.hidden = !(native && native.checkForUpdates);
+    upd.textContent = t(prefs.autoUpdate ? 'aboutUpdAuto' : 'aboutUpdManual');
     $('#about').hidden = false;
     $('#aboutClose').focus();
   }
@@ -1138,13 +1140,10 @@
   $('#brandBtn').addEventListener('click', openAbout);
   $('#aboutClose').addEventListener('click', closeAbout);
   $('#about').addEventListener('mousedown', (e) => { if (e.target.id === 'about') closeAbout(); });
-  $('#btnCheckUpdates').addEventListener('click', () => { closeAbout(); checkForUpdates(true); });
   function setAutoUpdate(on) {
     prefs.autoUpdate = on; savePrefs();
-    $('#autoUpdate').checked = on;
     toast(t(on ? 'autoUpdateOn' : 'autoUpdateOff'));
   }
-  $('#autoUpdate').addEventListener('change', (e) => setAutoUpdate(e.target.checked));
 
   // ---------- Menüleiste (wie bei Pixel Bro) ----------
   const COMMANDS = {
