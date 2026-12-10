@@ -25,7 +25,7 @@ FX Bro ist nicht digital signiert: Beim ersten Start zeigt Windows evtl. die Sma
 - **Schritte:** bis zu 64 Schritte, jeder dauert 1–255 Game-Boy-Frames (≈ 16,7 ms)
 - **Aktionen pro Kanal und Schritt:** Weiter · Anschlagen · Ändern (ohne Neuanschlag) · Aus
 - **Einstellungen:** Tonhöhe + Feinstimmung, Pulsbreite, Lautstärke, Hüllkurve, Panorama, Sweep, Rauschart
-- **GB-Studio-kompatibel:** Schalter, der nur K2 und K4 benutzt (K1 und K3 werden stummgeschaltet)
+- **GB-Studio-kompatibel** (Menü Sound): nur K2 und K4 benutzen (K1 und K3 werden stummgeschaltet)
 - **Anzeige:** Übersicht des ganzen Effekts mit Abspielposition und ein Oszilloskop pro Kanal
 - **Abspielen** (Leertaste), Schleife, Lautstärke · **WAV-Export** (16 Bit, Stereo, normalisiert)
 - **VGM-Export für GB Studio**, einzeln oder alle Effekte auf einmal
@@ -47,7 +47,7 @@ Hinweise:
 - VGM-Effekte dürfen alle 4 Kanäle benutzen. GB Studio schaltet während des Effekts nur die Musik
   auf den Kanälen ab, die der Effekt wirklich benutzt – FX Bro zeigt beim Export an, welche das sind.
 - Panorama (links/rechts) wird nicht übernommen, weil es in GB Studio die Musik mit verändern würde.
-- Der Schalter **GB-Studio-kompatibel** beschränkt auf Kanal 2 und 4 (wie FX-Hammer-Effekte). So bleiben
+- **Sound → GB-Studio-kompatibel** beschränkt auf Kanal 2 und 4 (wie FX-Hammer-Effekte). So bleiben
   Kanal 1 und 3 für die Musik frei. Für den VGM-Export ist er nicht nötig.
 
 ## Tastenkürzel

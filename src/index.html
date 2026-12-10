@@ -8,9 +8,98 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <input id="effectName" class="name-input" type="text" maxlength="64" spellcheck="false" data-i18n-title="nameTitle">
+  <header class="titlebar">
+    <nav id="menubar">
+      <div class="mb-menu" data-menu="file">
+        <button class="mb-btn" data-i18n="mFile">Datei</button>
+        <div class="mb-list">
+          <button data-cmd="new"><span data-i18n="mNew">Neues Projekt</span><kbd>Strg+N</kbd></button>
+          <button data-cmd="open"><span data-i18n="mOpen">Projekt öffnen …</span><kbd>Strg+O</kbd></button>
+          <button data-cmd="save"><span data-i18n="mSave">Projekt speichern</span><kbd>Strg+S</kbd></button>
+          <button data-cmd="save-as"><span data-i18n="mSaveAs">Speichern unter …</span><kbd>Strg+Umschalt+S</kbd></button>
+          <hr>
+          <button data-cmd="exp-wav"><span data-i18n="mExpWav">Als WAV exportieren …</span></button>
+          <button data-cmd="exp-vgm"><span data-i18n="mExpVgm">Als VGM für GB Studio exportieren …</span></button>
+          <button data-cmd="exp-wav-all"><span data-i18n="mExpWavAll">Alle Effekte als WAV …</span></button>
+          <button data-cmd="exp-vgm-all"><span data-i18n="mExpVgmAll">Alle Effekte als VGM …</span></button>
+        </div>
+      </div>
+      <div class="mb-menu" data-menu="edit">
+        <button class="mb-btn" data-i18n="mEdit">Bearbeiten</button>
+        <div class="mb-list">
+          <button data-cmd="undo"><span data-i18n="mUndo">Rückgängig</span><kbd>Strg+Z</kbd></button>
+          <button data-cmd="redo"><span data-i18n="mRedo">Wiederholen</span><kbd>Strg+Y</kbd></button>
+          <hr>
+          <button data-cmd="eff-add"><span data-i18n="mEffAdd">Neuer Effekt</span></button>
+          <button data-cmd="eff-dup"><span data-i18n="mEffDup">Effekt duplizieren</span></button>
+          <button data-cmd="eff-del"><span data-i18n="mEffDel">Effekt löschen</span></button>
+          <hr>
+          <button data-cmd="step-add"><span data-i18n="mStepAdd">Schritt einfügen</span><kbd>Einfg</kbd></button>
+          <button data-cmd="step-dup"><span data-i18n="mStepDup">Schritt duplizieren</span><kbd>Strg+D</kbd></button>
+          <button data-cmd="step-del"><span data-i18n="mStepDel">Schritt löschen</span><kbd>Strg+Entf</kbd></button>
+        </div>
+      </div>
+      <div class="mb-menu" data-menu="sound">
+        <button class="mb-btn" data-i18n="mSound">Sound</button>
+        <div class="mb-list">
+          <button data-cmd="play"><span data-i18n="mPlay">Abspielen / Stoppen</span><kbd>Leertaste</kbd></button>
+          <button data-cmd="loop"><span data-i18n="mLoop">Schleife</span></button>
+          <hr>
+          <button data-cmd="mutate"><span data-i18n="mMutate">Variieren</span></button>
+          <hr>
+          <button data-cmd="gbs"><span data-i18n="gbs">GB-Studio-kompatibel</span></button>
+        </div>
+      </div>
+      <div class="mb-menu" data-menu="view">
+        <button class="mb-btn" data-i18n="mView">Ansicht</button>
+        <div class="mb-list">
+          <button data-cmd="theme"><span data-i18n="mTheme">Helles / dunkles Design</span></button>
+          <hr>
+          <button data-cmd="lang-de"><span>Deutsch</span><kbd>DE</kbd></button>
+          <button data-cmd="lang-en"><span>English</span><kbd>EN</kbd></button>
+        </div>
+      </div>
+      <div class="mb-menu" data-menu="help">
+        <button class="mb-btn" data-i18n="mHelp">Hilfe</button>
+        <div class="mb-list">
+          <button data-cmd="update-check" class="desktop-only"><span data-i18n="mUpdCheck">Nach Updates suchen …</span></button>
+          <button data-cmd="auto-update" class="desktop-only"><span data-i18n="mUpdAuto">Automatisch nach Updates suchen</span></button>
+          <hr class="desktop-only">
+          <button data-cmd="about"><span data-i18n="mAbout">Über FX Bro</span></button>
+        </div>
+      </div>
+    </nav>
+    <button id="brandBtn" class="brand" data-i18n-title="aboutTitle">
+      <img src="icon.png" width="22" height="22" alt="" class="brand-icon">
+      <span class="brand-name">FX Bro</span>
+    </button>
+    <div class="top-actions">
+      <button id="btnUndo" class="btn icon" data-i18n-title="undoTitle">
+        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M5 3 2 6l3 3M2.5 6H10a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btnRedo" class="btn icon" data-i18n-title="redoTitle">
+        <svg viewBox="0 0 16 16" width="15" height="15"><path d="m11 3 3 3-3 3M13.5 6H6a3.5 3.5 0 0 0 0 7h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="divider"></span>
+      <div class="menu-wrap">
+        <button id="btnExport" class="btn primary" aria-haspopup="menu" aria-expanded="false" data-i18n-title="exportTitle">
+          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="export">Exportieren</span>
+          <svg viewBox="0 0 16 16" width="10" height="10"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <div id="exportMenu" class="menu" role="menu" hidden>
+          <button role="menuitem" data-export="wav"><b data-i18n="expWav">WAV</b><span data-i18n="expWavSub">Dieser Effekt – für jede Engine, Videos usw.</span></button>
+          <button role="menuitem" data-export="vgm"><b data-i18n="expVgm">VGM für GB Studio</b><span data-i18n="expVgmSub">Dieser Effekt – in den Ordner assets/sounds legen</span></button>
+          <hr>
+          <button role="menuitem" data-export="wav-all"><b data-i18n="expWavAll">Alle Effekte als WAV …</b><span data-i18n="expAllSub">In einen Ordner, eine Datei pro Effekt</span></button>
+          <button role="menuitem" data-export="vgm-all"><b data-i18n="expVgmAll">Alle Effekte als VGM …</b><span data-i18n="expAllSub">In einen Ordner, eine Datei pro Effekt</span></button>
+        </div>
+      </div>
+    </div>
+  </header>
 
+  <div class="topbar">
+    <input id="effectName" class="name-input" type="text" maxlength="64" spellcheck="false" data-i18n-title="nameTitle">
     <div class="group">
       <button id="btnPlay" class="btn primary play" data-i18n-title="playTitle">
         <svg viewBox="0 0 16 16" width="14" height="14"><path class="ico-play" d="M4 2.5v11l9-5.5z" fill="currentColor"/><path class="ico-stop" d="M3.5 3.5h9v9h-9z" fill="currentColor"/></svg>
@@ -25,62 +114,7 @@
         <input id="masterVol" type="range" min="0" max="100" value="70">
       </label>
     </div>
-
-
-    <div class="group">
-      <button id="btnUndo" class="btn icon" data-i18n-title="undoTitle">
-        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M5 3 2 6l3 3M2.5 6H10a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="btnRedo" class="btn icon" data-i18n-title="redoTitle">
-        <svg viewBox="0 0 16 16" width="15" height="15"><path d="m11 3 3 3-3 3M13.5 6H6a3.5 3.5 0 0 0 0 7h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-    </div>
-
-    <div class="spacer"></div>
-    <button id="brandBtn" class="brand" data-i18n-title="aboutTitle">
-      <img src="icon.png" width="24" height="24" alt="" class="brand-icon">
-      <span class="brand-name">FX Bro</span>
-    </button>
-    <div class="spacer"></div>
-
-    <div class="group">
-      <button id="btnNewProject" class="btn icon" data-i18n-title="newProjectTitle">
-        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M4 1.5h5l3 3v10H4z M9 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="btnOpen" class="btn icon" data-i18n-title="openTitle">
-        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M1.5 4v9h11l2-6H4l-2.5 6M1.5 4h4l1.5 1.5h5V7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="btnSave" class="btn icon" data-i18n-title="saveTitle">
-        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M2.5 2.5h9l2 2v9h-11z M5 2.5v3.5h5V2.5 M5 13.5v-4h6v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-      </button>
-    </div>
-
-
-    <label class="switch" data-i18n-title="gbsTitle">
-      <input id="gbsMode" type="checkbox">
-      <span class="track"><span class="knob"></span></span>
-      <span data-i18n="gbs" class="gbs-long">GB-Studio-kompatibel</span><span class="gbs-short">GB Studio</span>
-    </label>
-
-    <div class="menu-wrap">
-      <button id="btnExport" class="btn primary" aria-haspopup="menu" aria-expanded="false" data-i18n-title="exportTitle">
-        <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span data-i18n="export">Exportieren</span>
-        <svg viewBox="0 0 16 16" width="10" height="10"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-      <div id="exportMenu" class="menu" role="menu" hidden>
-        <button role="menuitem" data-export="wav"><b data-i18n="expWav">WAV</b><span data-i18n="expWavSub">Dieser Effekt – für jede Engine, Videos usw.</span></button>
-        <button role="menuitem" data-export="vgm"><b data-i18n="expVgm">VGM für GB Studio</b><span data-i18n="expVgmSub">Dieser Effekt – in den Ordner assets/sounds legen</span></button>
-        <hr>
-        <button role="menuitem" data-export="wav-all"><b data-i18n="expWavAll">Alle Effekte als WAV …</b><span data-i18n="expAllSub">In einen Ordner, eine Datei pro Effekt</span></button>
-        <button role="menuitem" data-export="vgm-all"><b data-i18n="expVgmAll">Alle Effekte als VGM …</b><span data-i18n="expAllSub">In einen Ordner, eine Datei pro Effekt</span></button>
-      </div>
-    </div>
-    <button id="btnLang" class="btn icon" data-i18n-title="langTitle">EN</button>
-    <button id="btnTheme" class="btn icon" data-i18n-title="themeTitle">
-      <svg viewBox="0 0 16 16" width="15" height="15"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" fill="currentColor"/></svg>
-    </button>
-  </header>
+  </div>
 
   <main class="layout">
     <aside class="panel sidebar">

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+- Neue Menüleiste oben wie bei Pixel Bro: Datei · Bearbeiten · Sound · Ansicht · Hilfe
+- „GB-Studio-kompatibel“ ist jetzt im Menü Sound (mit Haken, wenn an)
+- Sprache und helles/dunkles Design unter Ansicht, Updates und „Über FX Bro“ unter Hilfe
+- Oben rechts bleiben Rückgängig, Wiederholen und Exportieren, darunter eine Zeile mit Effektname, Abspielen, Schleife und Lautstärke
+
 ## 0.4.3
 - „FX Bro“ steht jetzt in der Mitte der Kopfzeile, mit Farbverlauf aus den drei Gelbtönen des Logos – ein Klick öffnet „Über FX Bro“ (der Info-Knopf rechts entfällt)
 - „Über FX Bro“: entwickelt von Jens Niebisch für Bro Kartell Games
