@@ -1130,7 +1130,7 @@
     $('#aboutClose').focus();
   }
   function closeAbout() { $('#about').hidden = true; }
-  $('#btnAbout').addEventListener('click', openAbout);
+  $('#brandBtn').addEventListener('click', openAbout);
   $('#aboutClose').addEventListener('click', closeAbout);
   $('#about').addEventListener('mousedown', (e) => { if (e.target.id === 'about') closeAbout(); });
   $('#btnCheckUpdates').addEventListener('click', () => { closeAbout(); checkForUpdates(true); });

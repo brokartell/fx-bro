@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+- „FX Bro“ steht jetzt in der Mitte der Kopfzeile, mit Farbverlauf aus den drei Gelbtönen des Logos – ein Klick öffnet „Über FX Bro“ (der Info-Knopf rechts entfällt)
+- „Über FX Bro“: entwickelt von Jens Niebisch für Bro Kartell Games
+- Symbole „Duplizieren“ und „Löschen“ neben „+ Neu“ wieder gut erkennbar
+- Schmale Fenster: Kopfzeile bleibt einzeilig
+
 ## 0.4.2
 - „Über FX Bro“: Link zur FX-Bro-Homepage, Impressum und Feedback-Adresse fxbro@bro-kartell.com
 - Update-Hinweis der portablen Version führt auf bro-kartell.com/fx-bro.html
