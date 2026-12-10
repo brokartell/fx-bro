@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:">
+  <title>FX Bro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" title="FX Bro">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="5" fill="var(--accent)"/>
+        <path d="M5 13h2l1.5-5 2.5 9 2.5-11 2 7h3.5" fill="none" stroke="#14110a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>FX Bro</span>
+    </div>
+
+    <input id="effectName" class="name-input" type="text" maxlength="64" spellcheck="false" data-i18n-title="nameTitle">
+
+    <div class="group">
+      <button id="btnPlay" class="btn primary play" data-i18n-title="playTitle">
+        <svg viewBox="0 0 16 16" width="14" height="14"><path class="ico-play" d="M4 2.5v11l9-5.5z" fill="currentColor"/><path class="ico-stop" d="M3.5 3.5h9v9h-9z" fill="currentColor"/></svg>
+        <span data-i18n="play">Abspielen</span>
+      </button>
+      <button id="btnLoop" class="btn toggle" aria-pressed="false" data-i18n-title="loopTitle">
+        <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 6a3 3 0 0 1 3-3h6l-2-2M13 10a3 3 0 0 1-3 3H4l2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="loop">Schleife</span>
+      </button>
+      <label class="vol" data-i18n-title="volumeTitle">
+        <svg viewBox="0 0 16 16" width="14" height="14"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input id="masterVol" type="range" min="0" max="100" value="70">
+      </label>
+    </div>
+
+    <div class="group">
+      <button id="btnNew" class="btn" data-i18n="new">Neu</button>
+      <select id="exampleSelect" class="btn select"></select>
+    </div>
+
+    <div class="spacer"></div>
+
+    <label class="switch" data-i18n-title="gbsTitle">
+      <input id="gbsMode" type="checkbox">
+      <span class="track"><span class="knob"></span></span>
+      <span data-i18n="gbs">GB-Studio-kompatibel</span>
+    </label>
+
+    <button id="btnWav" class="btn primary" data-i18n-title="wavTitle">
+      <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="wav">WAV exportieren</span>
+    </button>
+    <button id="btnLang" class="btn icon" data-i18n-title="langTitle">EN</button>
+    <button id="btnTheme" class="btn icon" data-i18n-title="themeTitle">
+      <svg viewBox="0 0 16 16" width="15" height="15"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <main class="layout">
+    <section class="panel steps">
+      <div class="panel-head">
+        <h2 data-i18n="steps">Schritte</h2>
+        <div class="tools">
+          <button id="btnAddStep" class="btn small" data-i18n-title="addStepTitle">+ <span data-i18n="addStep">Schritt</span></button>
+          <button id="btnDupStep" class="btn small" data-i18n-title="dupStepTitle" data-i18n="dupStep">Duplizieren</button>
+          <button id="btnDelStep" class="btn small" data-i18n-title="delStepTitle" data-i18n="delStep">Löschen</button>
+          <button id="btnUp" class="btn small icon" data-i18n-title="upTitle">↑</button>
+          <button id="btnDown" class="btn small icon" data-i18n-title="downTitle">↓</button>
+        </div>
+        <div id="stepInfo" class="muted"></div>
+      </div>
+      <div class="grid-wrap">
+        <table id="grid" class="grid">
+          <thead>
+            <tr>
+              <th class="c-num">#</th>
+              <th class="c-frames" data-i18n="frames">Frames</th>
+              <th class="ch ch1"><span class="dot"></span><span data-i18n="ch1">K1 · Puls + Sweep</span></th>
+              <th class="ch ch2"><span class="dot"></span><span data-i18n="ch2">K2 · Puls</span></th>
+              <th class="ch ch3"><span class="dot"></span><span data-i18n="ch3">K3 · Wave</span></th>
+              <th class="ch ch4"><span class="dot"></span><span data-i18n="ch4">K4 · Rauschen</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="hint muted" data-i18n="gridHint">Klick auf ein Feld wählt es aus · Pfeiltasten bewegen · Leertaste spielt ab · Entf setzt auf „weiter“</div>
+    </section>
+
+    <aside class="panel inspector" id="inspector"></aside>
+  </main>
+
+  <footer class="panel scopes">
+    <div class="overview-wrap">
+      <canvas id="overview"></canvas>
+    </div>
+    <div class="chan-scopes">
+      <div class="scope ch1"><span data-i18n="s1">K1</span><canvas></canvas></div>
+      <div class="scope ch2"><span data-i18n="s2">K2</span><canvas></canvas></div>
+      <div class="scope ch3"><span data-i18n="s3">K3</span><canvas></canvas></div>
+      <div class="scope ch4"><span data-i18n="s4">K4</span><canvas></canvas></div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="engine.js"></script>
+  <script src="examples.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

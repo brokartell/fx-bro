@@ -1,0 +1,706 @@
+/* FX Bro – Editor */
+(function () {
+  'use strict';
+  const E = window.FXEngine;
+  const EX = window.FXExamples;
+  const I18N = window.FXI18n;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const KEY_EFFECT = 'fxbro.effect';
+  const KEY_PREFS = 'fxbro.prefs';
+  const SR = 44100;
+
+  // ---------- Zustand ----------
+  const prefs = Object.assign(
+    { lang: 'de', theme: 'dark', gbs: false, loop: false, vol: 70 },
+    readJson(KEY_PREFS) || {}
+  );
+  let effect = E.normalizeEffect(readJson(KEY_EFFECT) || (EX[0] && EX[0].make()) || null);
+  const sel = { step: 0, ch: 1 };
+  let rendered = null;
+  let renderTimer = 0;
+
+  function readJson(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function savePrefs() { try { localStorage.setItem(KEY_PREFS, JSON.stringify(prefs)); } catch (e) { /* voll */ } }
+  function saveEffect() { try { localStorage.setItem(KEY_EFFECT, JSON.stringify(effect)); } catch (e) { /* voll */ } }
+
+  const L = () => I18N[prefs.lang] || I18N.de;
+  const t = (k) => L()[k];
+  const mask = () => (prefs.gbs ? [false, true, false, true] : [true, true, true, true]);
+  const isMuted = (c) => !mask()[c];
+
+  // ---------- Hilfen für Anzeigen ----------
+  function noteName(n) { return t('noteNames')[n % 12] + (Math.floor(n / 12) - 1); }
+  function fmtHz(hz) { return hz >= 1000 ? (hz / 1000).toFixed(hz >= 10000 ? 0 : 1) + ' kHz' : Math.round(hz) + ' Hz'; }
+  function framesMs(f) { return Math.round((f / E.FRAME_HZ) * 1000); }
+  function volStr(c) { return c.envPace ? `${c.vol}${c.envDir > 0 ? '↑' : '↓'}${c.envPace}` : String(c.vol); }
+  const DUTY_TXT = ['12,5%', '25%', '50%', '75%'];
+
+  function cellSummary(cell, ch) {
+    if (cell.mode === 'hold') return t('cellHold');
+    if (cell.mode === 'off') return t('cellOff');
+    const tag = cell.mode === 'play' ? '▶' : '→';
+    let s;
+    const kind = E.KINDS[ch];
+    if (kind === 'pulse') {
+      s = `${noteName(cell.note).padEnd(4)} ${DUTY_TXT[cell.duty].replace(',', prefs.lang === 'en' ? '.' : ',')}`;
+      if (cell.mode === 'play') s += `  ${volStr(cell)}`;
+      if (ch === 0 && cell.mode === 'play' && cell.sweepPace) s += `  ${cell.sweepDir > 0 ? '↗' : '↘'}${cell.sweepPace}/${cell.sweepShift}`;
+    } else if (kind === 'wave') {
+      s = `${noteName(cell.note).padEnd(4)} ${t('levels')[cell.level]}`;
+    } else {
+      s = `${cell.shift}/${cell.div} ${cell.short ? '◆' : '≈'}`;
+      if (cell.mode === 'play') s += `  ${volStr(cell)}`;
+    }
+    if (cell.pan !== 'C') s += `  ${cell.pan === 'L' ? '◧' : '◨'}`;
+    return `<span class="tag">${tag}</span>${escapeHtml(s)}`;
+  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  // ---------- Texte ----------
+  function applyI18n() {
+    document.documentElement.lang = prefs.lang;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { const v = t(el.dataset.i18n); if (typeof v === 'string') el.textContent = v; });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+    $('#btnLang').textContent = prefs.lang === 'de' ? 'EN' : 'DE';
+    if (window.native && window.native.setLanguage) window.native.setLanguage(prefs.lang);
+    fillExamples();
+    updatePlayButton();
+  }
+
+  function fillExamples() {
+    const s = $('#exampleSelect');
+    s.innerHTML = '';
+    const first = document.createElement('option');
+    first.value = ''; first.textContent = t('examples');
+    s.appendChild(first);
+    for (const ex of EX) {
+      const o = document.createElement('option');
+      o.value = ex.id;
+      o.textContent = ex[prefs.lang] + (prefs.gbs && !ex.gbs ? ` (${t('gbsExample')})` : '');
+      s.appendChild(o);
+    }
+  }
+
+  // ---------- Schritt-Raster ----------
+  function renderGrid() {
+    const tb = $('#grid tbody');
+    tb.innerHTML = '';
+    effect.steps.forEach((st, i) => {
+      const tr = document.createElement('tr');
+      if (i === sel.step) tr.className = 'sel';
+      tr.innerHTML = `<td class="num">${i + 1}</td><td><input class="frames-input" type="number" min="1" max="${E.MAX_FRAMES}" value="${st.frames}"></td>`;
+      const fi = tr.querySelector('input');
+      fi.addEventListener('focus', () => { sel.step = i; markSelection(); renderInspector(); });
+      fi.addEventListener('change', () => {
+        st.frames = clamp(parseInt(fi.value, 10) || 1, 1, E.MAX_FRAMES);
+        fi.value = st.frames;
+        changed({ grid: false });
+        updateStepInfo();
+        renderInspector();
+      });
+      for (let c = 0; c < 4; c++) {
+        const td = document.createElement('td');
+        const cell = st.ch[c];
+        td.className = `cell ch${c + 1} ${cell.mode}` + (isMuted(c) ? ' muted-ch' : '') + (i === sel.step && c === sel.ch ? ' sel' : '');
+        td.innerHTML = cellSummary(cell, c);
+        td.addEventListener('mousedown', (e) => { e.preventDefault(); select(i, c); });
+        td.addEventListener('dblclick', () => { cell.mode = cell.mode === 'play' ? 'hold' : 'play'; changed(); preview(); });
+        tr.appendChild(td);
+      }
+      tb.appendChild(tr);
+    });
+    updateStepInfo();
+  }
+
+  function markSelection() {
+    const rows = $('#grid tbody').rows;
+    for (let i = 0; i < rows.length; i++) {
+      rows[i].classList.toggle('sel', i === sel.step);
+      for (let c = 0; c < 4; c++) rows[i].cells[c + 2].classList.toggle('sel', i === sel.step && c === sel.ch);
+    }
+    const row = rows[sel.step];
+    if (row) row.scrollIntoView({ block: 'nearest' });
+    drawOverview();
+    if (!playing) drawScopes(null);
+  }
+
+  function select(step, ch) {
+    sel.step = clamp(step, 0, effect.steps.length - 1);
+    sel.ch = clamp(ch, 0, 3);
+    markSelection();
+    renderInspector();
+  }
+
+  function updateStepInfo() {
+    const secs = E.duration(effect).toFixed(2).replace('.', prefs.lang === 'de' ? ',' : '.');
+    $('#stepInfo').textContent = t('stepInfo')(effect.steps.length, secs);
+    $('#btnAddStep').disabled = $('#btnDupStep').disabled = effect.steps.length >= E.MAX_STEPS;
+    $('#btnDelStep').disabled = effect.steps.length <= 1;
+    $('#btnUp').disabled = sel.step <= 0;
+    $('#btnDown').disabled = sel.step >= effect.steps.length - 1;
+  }
+
+  // ---------- Inspektor ----------
+  function el(tag, cls, html) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  function slider(label, min, max, value, fmt, onInput) {
+    const row = el('div', 'row');
+    row.appendChild(el('label', '', escapeHtml(label)));
+    const inp = el('input');
+    inp.type = 'range'; inp.min = min; inp.max = max; inp.step = 1; inp.value = value;
+    const val = el('span', 'val', escapeHtml(fmt(value)));
+    inp.addEventListener('input', () => { const v = parseInt(inp.value, 10); val.textContent = fmt(v); onInput(v); changed({ inspector: false }); });
+    inp.addEventListener('change', () => preview());
+    row.appendChild(inp); row.appendChild(val);
+    return row;
+  }
+
+  function seg(label, options, value, onPick, cls) {
+    const row = el('div', label ? 'row wide' : '');
+    if (label) row.appendChild(el('label', '', escapeHtml(label)));
+    const s = el('div', 'seg' + (cls ? ' ' + cls : ''));
+    for (const o of options) {
+      const b = el('button', o.v === value ? 'on' : '', o.html || escapeHtml(o.label));
+      if (o.title) b.title = o.title;
+      b.addEventListener('click', () => { onPick(o.v); changed(); preview(); });
+      s.appendChild(b);
+    }
+    row.appendChild(s);
+    return row;
+  }
+
+  function section(title) {
+    const s = el('div', 'section');
+    if (title) s.appendChild(el('h3', '', escapeHtml(title)));
+    return s;
+  }
+
+  function dutyIcon(d) {
+    const hi = [1, 2, 4, 6][d];
+    const w = 40, h = 12, px = w / 8;
+    const x1 = hi * px;
+    return `<svg class="duty-ico" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="M0 ${h - 1} V1 H${x1} V${h - 1} H${w}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  }
+
+  function panSeg(cell) {
+    return seg(t('pan'), [
+      { v: 'L', label: t('panL') }, { v: 'C', label: t('panC') }, { v: 'R', label: t('panR') },
+    ], cell.pan, (v) => { cell.pan = v; });
+  }
+
+  function envelopeSection(cell, enabled) {
+    const s = section(t('envelope'));
+    if (!enabled) s.classList.add('disabled');
+    s.appendChild(slider(t('volume'), 0, 15, cell.vol, String, (v) => { cell.vol = v; }));
+    s.appendChild(seg(t('envDir'), [{ v: -1, label: t('envDown') }, { v: 1, label: t('envUp') }], cell.envDir, (v) => { cell.envDir = v; }));
+    s.appendChild(slider(t('envPace'), 0, 7, cell.envPace, (v) => (v ? `${Math.round((v * 1000) / 64)} ms` : t('off')), (v) => { cell.envPace = v; }));
+    return s;
+  }
+
+  function renderInspector() {
+    const box = $('#inspector');
+    box.innerHTML = '';
+    const st = effect.steps[sel.step];
+    const c = sel.ch;
+    const cell = st.ch[c];
+    const kind = E.KINDS[c];
+    box.className = `panel inspector ch${c + 1}`;
+
+    // Kopf
+    const head = el('div');
+    head.appendChild(el('div', 'insp-title', `<span class="dot"></span>${escapeHtml(t('chName')[c])}`));
+    head.appendChild(el('div', 'insp-sub', `${escapeHtml(t('step'))} ${sel.step + 1} / ${effect.steps.length}`));
+    box.appendChild(head);
+
+    if (isMuted(c)) box.appendChild(el('div', 'note-box', escapeHtml(t('gbsMuted'))));
+
+    // Dauer des Schritts
+    const sd = section(`${t('step')} ${sel.step + 1}`);
+    sd.appendChild(slider(t('duration'), 1, 120, Math.min(st.frames, 120), (v) => `${v} F · ${framesMs(v)} ms`, (v) => {
+      st.frames = v;
+      const inp = $('#grid tbody').rows[sel.step].querySelector('input');
+      if (inp) inp.value = v;
+      updateStepInfo();
+    }));
+    box.appendChild(sd);
+
+    // Aktion
+    const sm = section(t('mode'));
+    const M = t('modes');
+    sm.appendChild(seg('', ['hold', 'play', 'change', 'off'].map((v) => ({ v, label: M[v] })), cell.mode, (v) => { cell.mode = v; }, 'modes'));
+    sm.appendChild(el('div', 'help', escapeHtml(t('modeHelp')[cell.mode])));
+    box.appendChild(sm);
+
+    if (cell.mode === 'hold' || cell.mode === 'off') return;
+    const onPlay = cell.mode === 'play';
+
+    if (kind === 'pulse' || kind === 'wave') {
+      const sp = section(t('note'));
+      const hzHelp = el('div', 'help');
+      const showHz = () => {
+        const reg = E.regForNote(kind, cell.note, cell.fine);
+        hzHelp.textContent = `${fmtHz(E.hzForReg(kind, reg))} · Reg ${reg}`;
+      };
+      sp.appendChild(slider(t('note'), 24, 108, cell.note, (v) => noteName(v), (v) => { cell.note = v; showHz(); }));
+      sp.appendChild(slider(t('fine'), -64, 64, cell.fine, (v) => (v > 0 ? '+' + v : String(v)), (v) => { cell.fine = v; showHz(); }));
+      showHz();
+      sp.appendChild(hzHelp);
+      if (kind === 'pulse') {
+        sp.appendChild(seg(t('duty'), [0, 1, 2, 3].map((d) => ({ v: d, html: dutyIcon(d), title: DUTY_TXT[d] })), cell.duty, (v) => { cell.duty = v; }));
+      } else {
+        sp.appendChild(seg(t('level'), [0, 1, 2, 3].map((v) => ({ v, label: t('levels')[v] })), cell.level, (v) => { cell.level = v; }));
+      }
+      sp.appendChild(panSeg(cell));
+      box.appendChild(sp);
+    }
+
+    if (kind === 'noise') {
+      const sn = section(t('noiseType'));
+      sn.appendChild(seg(t('noiseType'), [{ v: false, label: t('noiseLong') }, { v: true, label: t('noiseShort') }], cell.short, (v) => { cell.short = v; }));
+      sn.appendChild(slider(t('noiseShift'), 0, 15, 15 - cell.shift, (v) => String(v), (v) => { cell.shift = 15 - v; }));
+      sn.appendChild(slider(t('noiseDiv'), 0, 7, cell.div, String, (v) => { cell.div = v; }));
+      sn.appendChild(el('div', 'help', `${escapeHtml(t('noiseHelp'))} ${cell.shift >= 14 ? '' : '(' + fmtHz(E.noiseHz(cell.shift, cell.div)) + ')'}`));
+      sn.appendChild(panSeg(cell));
+      box.appendChild(sn);
+    }
+
+    if (kind !== 'wave') {
+      const env = envelopeSection(cell, onPlay);
+      box.appendChild(env);
+      if (!onPlay) box.appendChild(el('div', 'help', escapeHtml(t('onlyOnPlay'))));
+    }
+
+    if (c === 0) {
+      const sw = section(t('sweep'));
+      if (!onPlay) sw.classList.add('disabled');
+      sw.appendChild(slider(t('sweepPace'), 0, 7, cell.sweepPace, (v) => (v ? `${Math.round((v * 1000) / 128)} ms` : t('off')), (v) => { cell.sweepPace = v; }));
+      sw.appendChild(seg(t('sweepDir'), [{ v: 1, label: t('sweepUp') }, { v: -1, label: t('sweepDown') }], cell.sweepDir, (v) => { cell.sweepDir = v; }));
+      sw.appendChild(slider(t('sweepShift'), 0, 7, cell.sweepShift, (v) => (v ? String(8 - v) : t('off')), (v) => { cell.sweepShift = v ? 8 - v : 0; }));
+      box.appendChild(sw);
+    }
+
+    if (kind === 'wave') box.appendChild(waveSection());
+  }
+
+  // Wellenform-Editor (für den ganzen Effekt)
+  function waveSection() {
+    const s = section(t('waveform'));
+    const cv = el('canvas', 'wave-editor');
+    s.appendChild(cv);
+    s.appendChild(el('div', 'help', escapeHtml(t('waveShared'))));
+    const pr = el('div', 'wave-presets');
+    const P = t('wavePresets');
+    for (const k of Object.keys(E.WAVE_PRESETS)) {
+      const b = el('button', 'btn small', escapeHtml(P[k] || k));
+      b.addEventListener('click', () => { effect.wave = E.makeWave(k); draw(); changed({ inspector: false }); preview(); });
+      pr.appendChild(b);
+    }
+    s.appendChild(pr);
+
+    function draw() {
+      const r = cv.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+      const g = cv.getContext('2d');
+      const W = cv.width, H = cv.height, bw = W / 32;
+      g.clearRect(0, 0, W, H);
+      const col = getComputedStyle(cv).getPropertyValue('--c3').trim() || '#38bdf8';
+      g.fillStyle = col;
+      for (let i = 0; i < 32; i++) {
+        const v = effect.wave[i];
+        const y = H - ((v + 1) / 16) * H;
+        g.globalAlpha = 0.85;
+        g.fillRect(i * bw + 1, y, bw - 2, H - y);
+      }
+      g.globalAlpha = 1;
+    }
+    let drawing = false;
+    function paint(e) {
+      const r = cv.getBoundingClientRect();
+      const i = clamp(Math.floor(((e.clientX - r.left) / r.width) * 32), 0, 31);
+      const v = clamp(Math.round((1 - (e.clientY - r.top) / r.height) * 16 - 0.5), 0, 15);
+      if (effect.wave[i] !== v) { effect.wave[i] = v; draw(); changed({ inspector: false, grid: false }); }
+    }
+    cv.addEventListener('pointerdown', (e) => { drawing = true; cv.setPointerCapture(e.pointerId); paint(e); });
+    cv.addEventListener('pointermove', (e) => { if (drawing) paint(e); });
+    cv.addEventListener('pointerup', () => { if (drawing) { drawing = false; preview(); } });
+    requestAnimationFrame(draw);
+    return s;
+  }
+
+  // ---------- Änderungen ----------
+  function changed(o) {
+    o = o || {};
+    saveEffect();
+    if (o.grid !== false) {
+      const tr = $('#grid tbody').rows[sel.step];
+      if (tr) {
+        for (let c = 0; c < 4; c++) {
+          const td = tr.cells[c + 2];
+          const cell = effect.steps[sel.step].ch[c];
+          td.className = `cell ch${c + 1} ${cell.mode}` + (isMuted(c) ? ' muted-ch' : '') + (c === sel.ch ? ' sel' : '');
+          td.innerHTML = cellSummary(cell, c);
+        }
+      }
+    }
+    if (o.inspector !== false) renderInspector();
+    scheduleRender();
+  }
+
+  function scheduleRender() {
+    rendered = null;
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(() => { getRendered(); drawOverview(); if (!playing) drawScopes(null); }, 40);
+  }
+
+  function getRendered() {
+    if (!rendered) rendered = E.render(effect, { sampleRate: SR, mask: mask(), channels: true });
+    return rendered;
+  }
+
+  // ---------- Schritte bearbeiten ----------
+  function addStep() {
+    if (effect.steps.length >= E.MAX_STEPS) return;
+    const st = E.defaultStep();
+    st.frames = effect.steps[sel.step].frames;
+    effect.steps.splice(sel.step + 1, 0, st);
+    sel.step++;
+    structural();
+  }
+  function dupStep() {
+    if (effect.steps.length >= E.MAX_STEPS) return;
+    effect.steps.splice(sel.step + 1, 0, JSON.parse(JSON.stringify(effect.steps[sel.step])));
+    sel.step++;
+    structural();
+  }
+  function delStep() {
+    if (effect.steps.length <= 1) return;
+    effect.steps.splice(sel.step, 1);
+    sel.step = Math.min(sel.step, effect.steps.length - 1);
+    structural();
+  }
+  function moveStep(d) {
+    const j = sel.step + d;
+    if (j < 0 || j >= effect.steps.length) return;
+    const a = effect.steps;
+    [a[sel.step], a[j]] = [a[j], a[sel.step]];
+    sel.step = j;
+    structural();
+  }
+  function structural() {
+    saveEffect();
+    renderGrid();
+    markSelection();
+    renderInspector();
+    scheduleRender();
+  }
+
+  function loadEffect(e) {
+    stop();
+    effect = E.normalizeEffect(e);
+    sel.step = 0;
+    sel.ch = firstUsedChannel();
+    $('#effectName').value = effect.name;
+    updateTitle();
+    structural();
+  }
+  function firstUsedChannel() {
+    for (let c = 0; c < 4; c++) if (effect.steps[0].ch[c].mode !== 'hold' && !isMuted(c)) return c;
+    return 1;
+  }
+
+  function updateTitle() { document.title = `${effect.name || 'FX'} – FX Bro`; }
+
+  // ---------- Wiedergabe ----------
+  let actx = null, gain = null, src = null, startedAt = 0, playing = false, rafId = 0;
+
+  function ensureAudio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      actx = new AC();
+      gain = actx.createGain();
+      gain.connect(actx.destination);
+    }
+    applyVolume();
+    if (actx.state === 'suspended') actx.resume();
+  }
+  function applyVolume() { if (gain) gain.gain.value = Math.pow(prefs.vol / 100, 1.5) * 1.6; }
+
+  function play() {
+    stop();
+    const r = getRendered();
+    ensureAudio();
+    const buf = actx.createBuffer(2, r.left.length, r.sampleRate);
+    buf.copyToChannel(r.left, 0);
+    buf.copyToChannel(r.right, 1);
+    const s = actx.createBufferSource();
+    s.buffer = buf;
+    s.loop = prefs.loop;
+    s.connect(gain);
+    s.onended = () => { if (src === s) { src = null; playing = false; updatePlayButton(); highlightNow(-1); drawOverview(); drawScopes(null); } };
+    s.start();
+    src = s;
+    startedAt = actx.currentTime;
+    playing = true;
+    updatePlayButton();
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+  function stop() {
+    if (src) { const s = src; src = null; try { s.stop(); } catch (e) { /* schon aus */ } }
+    playing = false;
+    updatePlayButton();
+    highlightNow(-1);
+  }
+  function togglePlay() { if (playing) { stop(); drawOverview(); drawScopes(null); } else play(); }
+  function preview() { play(); }
+
+  function updatePlayButton() {
+    const b = $('#btnPlay');
+    b.classList.toggle('playing', playing);
+    b.querySelector('span').textContent = t(playing ? 'stop' : 'play');
+  }
+
+  function playPos() {
+    if (!playing || !rendered) return -1;
+    const n = rendered.left.length;
+    let p = Math.floor((actx.currentTime - startedAt) * rendered.sampleRate);
+    if (prefs.loop) p %= n;
+    return Math.min(p, n - 1);
+  }
+
+  let lastNow = -1;
+  function highlightNow(i) {
+    if (i === lastNow) return;
+    const rows = $('#grid tbody').rows;
+    if (rows[lastNow]) rows[lastNow].classList.remove('now');
+    if (rows[i]) rows[i].classList.add('now');
+    lastNow = i;
+  }
+
+  function tick() {
+    if (!playing) return;
+    const p = playPos();
+    if (p >= 0 && rendered) {
+      const ss = rendered.stepStarts;
+      let i = 0;
+      while (i + 1 < ss.length && ss[i + 1] <= p) i++;
+      highlightNow(i);
+      drawOverview(p);
+      drawScopes(p);
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  // ---------- Grafik ----------
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function fitCanvas(cv) {
+    const r = cv.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { g: cv.getContext('2d'), W: w, H: h, dpr };
+  }
+
+  let overviewCache = null;
+  function drawOverview(pos) {
+    const cv = $('#overview');
+    const { g, W, H, dpr } = fitCanvas(cv);
+    const r = getRendered();
+    const n = r.left.length;
+    g.clearRect(0, 0, W, H);
+
+    // gewählter Schritt
+    const s0 = r.stepStarts[sel.step], s1 = sel.step + 1 < r.stepStarts.length ? r.stepStarts[sel.step + 1] : n;
+    g.fillStyle = cssVar('--accent-soft');
+    g.fillRect((s0 / n) * W, 0, ((s1 - s0) / n) * W, H);
+
+    // Schrittgrenzen
+    g.fillStyle = cssVar('--line-2');
+    for (let i = 1; i < r.stepStarts.length; i++) g.fillRect(Math.round((r.stepStarts[i] / n) * W), 0, dpr, H);
+
+    // Hüllkurve des Signals
+    const key = r;
+    if (!overviewCache || overviewCache.key !== key || overviewCache.W !== W) {
+      const mins = new Float32Array(W), maxs = new Float32Array(W);
+      let peak = 1e-6;
+      for (let x = 0; x < W; x++) {
+        const a = Math.floor((x / W) * n), b = Math.max(a + 1, Math.floor(((x + 1) / W) * n));
+        let mn = 0, mx = 0;
+        for (let i = a; i < b && i < n; i++) { const v = (r.left[i] + r.right[i]) / 2; if (v < mn) mn = v; if (v > mx) mx = v; }
+        mins[x] = mn; maxs[x] = mx;
+        peak = Math.max(peak, -mn, mx);
+      }
+      overviewCache = { key, W, mins, maxs, peak };
+    }
+    const { mins, maxs, peak } = overviewCache;
+    const scale = (H / 2 - 4 * dpr) / Math.max(peak, 0.25);
+    g.fillStyle = cssVar('--accent');
+    for (let x = 0; x < W; x++) {
+      const y0 = H / 2 - maxs[x] * scale, y1 = H / 2 - mins[x] * scale;
+      g.fillRect(x, y0, 1, Math.max(1, y1 - y0));
+    }
+
+    // Abspielposition
+    if (pos != null && pos >= 0) {
+      g.fillStyle = cssVar('--text');
+      g.fillRect(Math.round((pos / n) * W), 0, 2 * dpr, H);
+    }
+  }
+
+  function drawScopes(pos) {
+    const r = getRendered();
+    const n = r.left.length;
+    const WIN = 1024;
+    const center = pos != null && pos >= 0 ? pos : Math.min(n - 1, r.stepStarts[sel.step] + WIN);
+    const scopes = document.querySelectorAll('.chan-scopes .scope');
+    scopes.forEach((sc, c) => {
+      const cv = sc.querySelector('canvas');
+      const { g, W, H, dpr } = fitCanvas(cv);
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = cssVar('--line');
+      g.fillRect(0, Math.round(H / 2), W, dpr);
+      const data = r.chans[c];
+      const a = Math.max(0, center - WIN / 2);
+      g.strokeStyle = getComputedStyle(sc).getPropertyValue('--ch').trim();
+      g.lineWidth = 1.5 * dpr;
+      g.beginPath();
+      for (let x = 0; x < W; x++) {
+        const i = a + Math.floor((x / W) * WIN);
+        const v = i < n ? data[i] : 0;
+        const y = H / 2 - v * (H / 2 - 3 * dpr);
+        if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+    });
+  }
+
+  $('#overview').addEventListener('mousedown', (e) => {
+    const r = getRendered();
+    const b = e.currentTarget.getBoundingClientRect();
+    const p = ((e.clientX - b.left) / b.width) * r.left.length;
+    let i = 0;
+    while (i + 1 < r.stepStarts.length && r.stepStarts[i + 1] <= p) i++;
+    select(i, sel.ch);
+  });
+
+  // ---------- Export ----------
+  async function exportWav() {
+    const r = E.render(effect, { sampleRate: SR, mask: mask() });
+    const data = E.encodeWav(r, true);
+    const name = (effect.name || 'effekt').replace(/[\\/:*?"<>|]+/g, '_').trim() + '.wav';
+    if (window.native && window.native.saveFile) {
+      const p = await window.native.saveFile({ defaultPath: name, filters: [{ name: 'WAV', extensions: ['wav'] }], data });
+      if (p) toast(t('saved')(p.split(/[\\/]/).pop()));
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([data], { type: 'audio/wav' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast(t('wavDone'));
+  }
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const tEl = $('#toast');
+    tEl.textContent = msg;
+    tEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => tEl.classList.remove('show'), 2200);
+  }
+
+  // ---------- Bedienelemente ----------
+  function applyTheme() {
+    document.documentElement.dataset.theme = prefs.theme;
+    overviewCache = null;
+    drawOverview(); drawScopes(null);
+    if (E.KINDS[sel.ch] === 'wave') renderInspector();
+  }
+
+  $('#btnPlay').addEventListener('click', togglePlay);
+  $('#btnLoop').addEventListener('click', () => {
+    prefs.loop = !prefs.loop; savePrefs();
+    $('#btnLoop').setAttribute('aria-pressed', String(prefs.loop));
+    if (src) src.loop = prefs.loop;
+  });
+  $('#masterVol').addEventListener('input', (e) => { prefs.vol = +e.target.value; applyVolume(); savePrefs(); });
+  $('#btnNew').addEventListener('click', () => {
+    if (!confirm(t('newConfirm'))) return;
+    const e = E.defaultEffect();
+    e.name = t('newName');
+    e.steps[0].ch[1].mode = 'play';
+    loadEffect(e);
+  });
+  $('#exampleSelect').addEventListener('change', (e) => {
+    const ex = EX.find((x) => x.id === e.target.value);
+    e.target.value = '';
+    if (!ex || !confirm(t('exampleConfirm'))) return;
+    const eff = ex.make();
+    if (prefs.lang === 'en') eff.name = ex.en;
+    loadEffect(eff);
+    preview();
+  });
+  $('#effectName').addEventListener('input', (e) => { effect.name = e.target.value; saveEffect(); updateTitle(); });
+  $('#gbsMode').addEventListener('change', (e) => {
+    prefs.gbs = e.target.checked; savePrefs();
+    fillExamples();
+    renderGrid(); markSelection(); renderInspector(); scheduleRender();
+  });
+  $('#btnWav').addEventListener('click', exportWav);
+  $('#btnLang').addEventListener('click', () => {
+    prefs.lang = prefs.lang === 'de' ? 'en' : 'de'; savePrefs();
+    applyI18n(); renderGrid(); markSelection(); renderInspector();
+  });
+  $('#btnTheme').addEventListener('click', () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; savePrefs(); applyTheme(); });
+  $('#btnAddStep').addEventListener('click', addStep);
+  $('#btnDupStep').addEventListener('click', dupStep);
+  $('#btnDelStep').addEventListener('click', delStep);
+  $('#btnUp').addEventListener('click', () => moveStep(-1));
+  $('#btnDown').addEventListener('click', () => moveStep(1));
+
+  document.addEventListener('keydown', (e) => {
+    const tag = e.target.tagName;
+    const typing = tag === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number');
+    if (typing) { if (e.key === 'Escape' || e.key === 'Enter') e.target.blur(); return; }
+    const ctrl = e.ctrlKey || e.metaKey;
+    let handled = true;
+    if (e.key === ' ') togglePlay();
+    else if (tag === 'INPUT' || tag === 'SELECT') handled = false; // Schieberegler behalten ihre Pfeiltasten
+    else if (e.key === 'ArrowUp') select(sel.step - 1, sel.ch);
+    else if (e.key === 'ArrowDown') select(sel.step + 1, sel.ch);
+    else if (e.key === 'ArrowLeft') select(sel.step, sel.ch - 1);
+    else if (e.key === 'ArrowRight') select(sel.step, sel.ch + 1);
+    else if (e.key === 'Delete' && ctrl) delStep();
+    else if (e.key === 'Delete' || e.key === 'Backspace') { effect.steps[sel.step].ch[sel.ch].mode = 'hold'; changed(); }
+    else if (e.key === 'Insert') addStep();
+    else if (ctrl && (e.key === 'd' || e.key === 'D')) dupStep();
+    else if (e.key === 'Enter') { const c = effect.steps[sel.step].ch[sel.ch]; c.mode = c.mode === 'play' ? 'hold' : 'play'; changed(); preview(); }
+    else handled = false;
+    if (handled) { e.preventDefault(); if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); }
+  });
+  window.addEventListener('resize', () => { overviewCache = null; drawOverview(); drawScopes(null); });
+
+  // ---------- Start ----------
+  $('#gbsMode').checked = prefs.gbs;
+  $('#masterVol').value = prefs.vol;
+  $('#btnLoop').setAttribute('aria-pressed', String(prefs.loop));
+  $('#effectName').value = effect.name;
+  document.documentElement.dataset.theme = prefs.theme;
+  sel.ch = firstUsedChannel();
+  updateTitle();
+  applyI18n();
+  renderGrid();
+  renderInspector();
+  requestAnimationFrame(() => { markSelection(); });
+
+  // Für Tests im Browser
+  window.FXBro = { get effect() { return effect; }, select, play, stop, loadEffect, getRendered };
+})();
