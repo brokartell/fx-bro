@@ -48,16 +48,51 @@
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg); color: var(--text); font: 13px/1.4 var(--font);
-  display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  display: grid; grid-template-rows: auto auto 1fr auto; overflow: hidden;
   user-select: none;
 }
 button, input, select { font: inherit; color: inherit; }
 .muted { color: var(--text-3); }
 
 /* ---------- Kopfzeile ---------- */
+/* Oben wie bei Pixel Bro: Menüs links, Name mittig, Rückgängig/Wiederholen/Exportieren rechts */
+.titlebar {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  height: 44px; padding: 0 10px; background: var(--bg-2); border-bottom: 1px solid var(--line);
+}
+.titlebar .brand { position: absolute; left: 50%; transform: translateX(-50%); font-size: 14px; }
+.titlebar .brand-name { position: relative; top: 1px; }
+.brand-icon { border-radius: 5px; }
+@media (max-width: 860px) { .titlebar .brand { display: none; } }
+.top-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.divider { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+
+#menubar { display: flex; gap: 2px; }
+.mb-menu { position: relative; }
+.mb-btn { background: none; border: 0; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--text-2); }
+.mb-btn:hover, .mb-menu.open .mb-btn { background: var(--panel-2); color: var(--text); }
+.mb-list {
+  display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 20;
+  min-width: 280px; width: max-content; max-width: calc(100vw - 24px); padding: 6px;
+  background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: 0 16px 40px rgba(0,0,0,.35);
+}
+.mb-menu.open .mb-list { display: block; animation: pop .12s ease-out; }
+.mb-list button {
+  display: flex; justify-content: space-between; align-items: center; gap: 24px;
+  width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; white-space: nowrap;
+}
+.mb-list button:hover:not(:disabled) { background: var(--accent-soft); }
+.mb-list button:disabled { opacity: .45; cursor: default; }
+.mb-list button[hidden], .mb-list hr[hidden] { display: none; }
+.mb-list button.checked span::before { content: "✓ "; color: var(--accent); }
+.mb-list hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
+.mb-list kbd { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+
+/* Zweite Zeile: Effektname und Abspielen */
 .topbar {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 10px 14px; background: var(--bg-2); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px; background: var(--bg-2); border-bottom: 1px solid var(--line);
 }
 .brand {
   display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 5px; border: 0; border-radius: 8px;
@@ -268,15 +303,4 @@ input[type="range"] { accent-color: var(--accent); }
 @media (max-width: 1100px) {
   .layout { grid-template-columns: 200px minmax(0, 1fr) 320px; }
   .scopes { grid-template-columns: 1fr 300px; }
-}
-
-/* Schmale Fenster: Kopfzeile kompakter, damit sie einzeilig bleibt (Marke bleibt in der Mitte) */
-.gbs-short { display: none; }
-@media (max-width: 1320px) {
-  .name-input { width: 120px; }
-  #btnLoop span { display: none; }
-  #btnLoop { width: 32px; padding: 0; justify-content: center; }
-  .vol input { width: 64px; }
-  .gbs-long { display: none; }
-  .gbs-short { display: inline; }
 }

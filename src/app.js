@@ -131,7 +131,11 @@
     document.documentElement.lang = prefs.lang;
     document.querySelectorAll('[data-i18n]').forEach((el) => { const v = t(el.dataset.i18n); if (typeof v === 'string') el.textContent = v; });
     document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
-    $('#btnLang').textContent = prefs.lang === 'de' ? 'EN' : 'DE';
+    // Tastenkürzel in den Menüs auf Englisch mit englischen Tastennamen
+    document.querySelectorAll('.mb-list kbd').forEach((k) => {
+      if (!k.dataset.de) k.dataset.de = k.textContent;
+      k.textContent = prefs.lang === 'en' ? k.dataset.de.replace(/Strg/g, 'Ctrl').replace(/Umschalt/g, 'Shift').replace('Entf', 'Del').replace('Einfg', 'Ins').replace('Leertaste', 'Space') : k.dataset.de;
+    });
     if (window.native && window.native.setLanguage) window.native.setLanguage(prefs.lang);
     fillExamples();
     fillGenerator();
@@ -996,11 +1000,12 @@
   }
 
   $('#btnPlay').addEventListener('click', togglePlay);
-  $('#btnLoop').addEventListener('click', () => {
+  function toggleLoop() {
     prefs.loop = !prefs.loop; savePrefs();
     $('#btnLoop').setAttribute('aria-pressed', String(prefs.loop));
     if (src) src.loop = prefs.loop;
-  });
+  }
+  $('#btnLoop').addEventListener('click', toggleLoop);
   $('#masterVol').addEventListener('input', (e) => { prefs.vol = +e.target.value; applyVolume(); savePrefs(); });
   // Eigener Bestätigungsdialog (statt confirm(), das nicht überall erlaubt ist)
   function ask(msg) {
@@ -1023,9 +1028,6 @@
     });
   }
 
-  $('#btnNewProject').addEventListener('click', newProject);
-  $('#btnOpen').addEventListener('click', openProject);
-  $('#btnSave').addEventListener('click', () => saveProject(false));
   $('#btnUndo').addEventListener('click', undo);
   $('#btnRedo').addEventListener('click', redo);
   $('#btnAddEffect').addEventListener('click', addEffect);
@@ -1063,16 +1065,18 @@
     preview();
   });
   $('#effectName').addEventListener('input', (e) => { checkpoint(`name:${cur}`); effect.name = e.target.value; touched(); });
-  $('#gbsMode').addEventListener('change', (e) => {
-    prefs.gbs = e.target.checked; savePrefs();
+  function setGbs(on) {
+    prefs.gbs = on; savePrefs();
     fillExamples();
     renderGrid(); markSelection(); renderInspector(); scheduleRender();
-  });
-  $('#btnLang').addEventListener('click', () => {
-    prefs.lang = prefs.lang === 'de' ? 'en' : 'de'; savePrefs();
+    toast(t(on ? 'gbsOn' : 'gbsOff'));
+  }
+  function setLang(lang) {
+    if (prefs.lang === lang) return;
+    prefs.lang = lang; savePrefs();
     applyI18n(); refreshAll();
-  });
-  $('#btnTheme').addEventListener('click', () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; savePrefs(); applyTheme(); });
+  }
+  function toggleTheme() { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; savePrefs(); applyTheme(); }
   $('#btnAddStep').addEventListener('click', addStep);
   $('#btnDupStep').addEventListener('click', dupStep);
   $('#btnDelStep').addEventListener('click', delStep);
@@ -1082,6 +1086,7 @@
   document.addEventListener('keydown', (e) => {
     if (!$('#confirm').hidden) return;
     if (!$('#about').hidden) { if (e.key === 'Escape') closeAbout(); return; }
+    if (document.querySelector('.mb-menu.open')) { if (e.key === 'Escape') { closeMenus(); e.preventDefault(); return; } }
     const tag = e.target.tagName;
     const typing = tag === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number');
     const ctrl = e.ctrlKey || e.metaKey;
@@ -1134,10 +1139,62 @@
   $('#aboutClose').addEventListener('click', closeAbout);
   $('#about').addEventListener('mousedown', (e) => { if (e.target.id === 'about') closeAbout(); });
   $('#btnCheckUpdates').addEventListener('click', () => { closeAbout(); checkForUpdates(true); });
-  $('#autoUpdate').addEventListener('change', (e) => {
-    prefs.autoUpdate = e.target.checked; savePrefs();
-    toast(t(prefs.autoUpdate ? 'autoUpdateOn' : 'autoUpdateOff'));
+  function setAutoUpdate(on) {
+    prefs.autoUpdate = on; savePrefs();
+    $('#autoUpdate').checked = on;
+    toast(t(on ? 'autoUpdateOn' : 'autoUpdateOff'));
+  }
+  $('#autoUpdate').addEventListener('change', (e) => setAutoUpdate(e.target.checked));
+
+  // ---------- Menüleiste (wie bei Pixel Bro) ----------
+  const COMMANDS = {
+    new: newProject, open: openProject, save: () => saveProject(false), 'save-as': () => saveProject(true),
+    'exp-wav': () => exportOne('wav'), 'exp-vgm': () => exportOne('vgm'),
+    'exp-wav-all': () => exportAll('wav'), 'exp-vgm-all': () => exportAll('vgm'),
+    undo, redo,
+    'eff-add': addEffect, 'eff-dup': dupEffect, 'eff-del': delEffect,
+    'step-add': addStep, 'step-dup': dupStep, 'step-del': delStep,
+    play: togglePlay, loop: toggleLoop, mutate: mutateEffect, gbs: () => setGbs(!prefs.gbs),
+    theme: toggleTheme, 'lang-de': () => setLang('de'), 'lang-en': () => setLang('en'),
+    'update-check': () => checkForUpdates(true), 'auto-update': () => setAutoUpdate(!prefs.autoUpdate),
+    about: openAbout,
+  };
+  function closeMenus() { document.querySelectorAll('.mb-menu.open').forEach((m) => m.classList.remove('open')); }
+  /** Haken und ausgegraute Einträge passend zum aktuellen Stand. */
+  function updateMenuState() {
+    const check = { loop: prefs.loop, gbs: prefs.gbs, 'lang-de': prefs.lang === 'de', 'lang-en': prefs.lang === 'en', 'auto-update': !!prefs.autoUpdate };
+    const off = {
+      undo: $('#btnUndo').disabled, redo: $('#btnRedo').disabled,
+      'eff-add': $('#btnAddEffect').disabled, 'eff-dup': $('#btnDupEffect').disabled, 'eff-del': $('#btnDelEffect').disabled,
+      'step-add': $('#btnAddStep').disabled, 'step-dup': $('#btnDupStep').disabled, 'step-del': $('#btnDelStep').disabled,
+    };
+    document.querySelectorAll('.mb-list [data-cmd]').forEach((b) => {
+      b.classList.toggle('checked', !!check[b.dataset.cmd]);
+      b.disabled = !!off[b.dataset.cmd];
+    });
+  }
+  document.querySelectorAll('.mb-menu').forEach((m) => {
+    const btn = m.querySelector('.mb-btn');
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = !m.classList.contains('open');
+      closeMenus(); toggleExportMenu(false);
+      if (open) { updateMenuState(); m.classList.add('open'); }
+    });
+    btn.addEventListener('mouseenter', () => {
+      if (document.querySelector('.mb-menu.open') && !m.classList.contains('open')) { closeMenus(); updateMenuState(); m.classList.add('open'); }
+    });
+    m.querySelector('.mb-list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cmd]');
+      if (!b || b.disabled) return;
+      closeMenus();
+      b.blur();
+      COMMANDS[b.dataset.cmd]();
+    });
   });
+  document.addEventListener('mousedown', (e) => { if (!e.target.closest('.mb-menu')) closeMenus(); });
+  window.addEventListener('blur', closeMenus);
+  if (!(native && native.checkForUpdates)) document.querySelectorAll('.desktop-only').forEach((el) => { el.hidden = true; });
 
   // ---------- Updates ----------
   const banner = $('#updateBanner');
@@ -1220,7 +1277,6 @@
   }
 
   // ---------- Start ----------
-  $('#gbsMode').checked = prefs.gbs;
   $('#masterVol').value = prefs.vol;
   $('#btnLoop').setAttribute('aria-pressed', String(prefs.loop));
   $('#effectName').value = effect.name;
