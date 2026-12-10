@@ -1,7 +1,7 @@
 {
   "name": "fx-bro",
   "productName": "FX Bro",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Game-Boy-Soundeffekt-Editor auf Deutsch",
   "author": "Jens Niebisch (Bro Kartell)",
   "license": "UNLICENSED",
@@ -9,10 +9,66 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node scripts/test-engine.js && node scripts/test-project.js"
+    "test": "node scripts/test-engine.js && node scripts/test-project.js",
+    "icon": "node scripts/make-icon.js",
+    "dist": "electron-builder --win nsis portable zip --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "33.2.1"
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "resedit": "1.7.2"
   },
-  "homepage": "https://bro-kartell.com"
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  },
+  "build": {
+    "appId": "de.brokartell.fxbro",
+    "productName": "FX Bro",
+    "copyright": "© Jens Niebisch · Bro Kartell",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "updater.js",
+      "src/**/*"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "fxbro",
+        "name": "FX-Bro-Projekt",
+        "description": "FX-Bro-Projekt",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "artifactName": "FX-Bro-Windows.${ext}",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "FX Bro",
+      "language": "1031",
+      "installerLanguages": [
+        "de_DE"
+      ],
+      "artifactName": "FX-Bro-Setup.${ext}",
+      "include": "build/installer.nsh"
+    },
+    "portable": {
+      "artifactName": "FX-Bro-Portable.${ext}"
+    },
+    "afterPack": "scripts/after-pack.js",
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/brokartell/fx-bro/releases/latest/download"
+    }
+  },
+  "homepage": "https://github.com/brokartell/fx-bro"
 }

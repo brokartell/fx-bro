@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
+const updater = require('./updater');
 
 let win = null;
 let uiLang = 'de'; // Sprache der Oberfläche (kommt aus dem Fenster)
@@ -26,6 +27,7 @@ function createWindow() {
     minHeight: 640,
     title: 'FX Bro',
     backgroundColor: '#0f1014',
+    icon: path.join(__dirname, 'src', 'icon.png'),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -39,9 +41,12 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.webContents.once('did-finish-load', () => sendOpenPath(fileFromArgs(process.argv)));
+  updater.init(win);
 
   // Ungespeicherte Änderungen beim Schließen abfragen
   win.webContents.on('will-prevent-unload', (e) => {
+    // Beim Neustart fürs Update nicht nachfragen – das Projekt ist im Programm gesichert
+    if (updater.isQuittingForUpdate()) { e.preventDefault(); return; }
     const en = uiLang === 'en';
     const choice = dialog.showMessageBoxSync(win, {
       type: 'question',

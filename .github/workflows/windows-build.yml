@@ -1,0 +1,57 @@
+name: Windows-Build (Test)
+
+# Baut bei jedem Push auf einen Branch und bei Pull Requests Installer, portable EXE und ZIP.
+# Die Dateien liegen danach unter „Actions“ → Lauf → „Artifacts“ zum Ausprobieren.
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Tests (Klang-Engine, Projekte, Generator)
+        run: npm test
+
+      - name: Update-Wartezeit testen (Installer startet verzögert)
+        run: node scripts/test-delayed-install.js
+
+      - name: Installer, portable EXE und ZIP bauen
+        run: npx electron-builder --win nsis portable zip --x64 --publish never
+
+      - name: Update-Datei prüfen (für automatische Updates)
+        shell: bash
+        run: |
+          test -f dist/latest.yml || { echo "::error::dist/latest.yml fehlt"; exit 1; }
+          cat dist/latest.yml
+          grep -q "path: FX-Bro-Setup.exe" dist/latest.yml
+          test -f dist/FX-Bro-Setup.exe.blockmap
+          test -f dist/win-unpacked/resources/app-update.yml && cat dist/win-unpacked/resources/app-update.yml
+          grep -q "brokartell/fx-bro" dist/win-unpacked/resources/app-update.yml
+
+      - name: Update mit gesperrter Datei testen (Virenscanner nachgestellt)
+        shell: pwsh
+        timeout-minutes: 10
+        run: ./scripts/test-update-locked.ps1
+
+      - name: Ergebnisse hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: FX-Bro-Windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+          if-no-files-found: error

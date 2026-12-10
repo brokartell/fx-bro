@@ -15,7 +15,7 @@
 
   // ---------- Zustand ----------
   const prefs = Object.assign(
-    { lang: 'de', theme: 'dark', gbs: false, loop: false, vol: 70 },
+    { lang: 'de', theme: 'dark', gbs: false, loop: false, vol: 70, autoUpdate: true },
     readJson(KEY_PREFS) || {}
   );
   const stored = loadStored();
@@ -1011,6 +1011,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (!$('#confirm').hidden) return;
+    if (!$('#about').hidden) { if (e.key === 'Escape') closeAbout(); return; }
     const tag = e.target.tagName;
     const typing = tag === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number');
     const ctrl = e.ctrlKey || e.metaKey;
@@ -1044,6 +1045,109 @@
     if (handled) { e.preventDefault(); if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); }
   });
   window.addEventListener('resize', () => { overviewCache = null; drawOverview(); drawScopes(null); });
+
+  // ---------- Info-Dialog ----------
+  const native = window.native || null;
+  let appVersion = null;
+  async function openAbout() {
+    if (native && native.updateInfo && !appVersion) {
+      try { appVersion = (await native.updateInfo()).version; } catch (e) { /* egal */ }
+    }
+    $('#aboutVersion').textContent = appVersion ? t('versionLabel')(appVersion) : t('browserVersion');
+    $('#aboutUpdates').hidden = !(native && native.checkForUpdates);
+    $('#autoUpdate').checked = !!prefs.autoUpdate;
+    $('#about').hidden = false;
+    $('#aboutClose').focus();
+  }
+  function closeAbout() { $('#about').hidden = true; }
+  $('#btnAbout').addEventListener('click', openAbout);
+  $('#aboutClose').addEventListener('click', closeAbout);
+  $('#about').addEventListener('mousedown', (e) => { if (e.target.id === 'about') closeAbout(); });
+  $('#btnCheckUpdates').addEventListener('click', () => { closeAbout(); checkForUpdates(true); });
+  $('#autoUpdate').addEventListener('change', (e) => {
+    prefs.autoUpdate = e.target.checked; savePrefs();
+    toast(t(prefs.autoUpdate ? 'autoUpdateOn' : 'autoUpdateOff'));
+  });
+
+  // ---------- Updates ----------
+  const banner = $('#updateBanner');
+  let bannerDismissed = false;
+  let updVersion = null;
+
+  function checkForUpdates(manual) {
+    if (!native || !native.checkForUpdates) return;
+    if (manual) bannerDismissed = false;
+    native.checkForUpdates(manual);
+  }
+  function showBanner({ title, text, progress = null, actions = [] }) {
+    if (bannerDismissed) return;
+    $('#ubTitle').textContent = title;
+    $('#ubText').textContent = text;
+    $('#ubProgress').hidden = progress === null;
+    if (progress !== null) $('#ubBar').style.width = clamp(progress, 0, 100) + '%';
+    const box = $('#ubActions');
+    box.innerHTML = '';
+    for (const a of actions) {
+      const b = el('button', 'btn small' + (a.primary ? ' primary' : ''));
+      b.textContent = a.label;
+      b.addEventListener('click', a.onClick);
+      box.appendChild(b);
+    }
+    banner.hidden = false;
+  }
+  function hideBanner(dismiss) {
+    banner.hidden = true;
+    if (dismiss) bannerDismissed = true;
+  }
+  function onUpdateStatus(st) {
+    switch (st.state) {
+      case 'checking':
+        if (st.manual) toast(t('searching'));
+        break;
+      case 'none':
+        hideBanner();
+        if (st.manual) toast(t('upToDate')(st.version));
+        break;
+      case 'error':
+        if (st.manual) toast(t('updateFailed')(st.message));
+        break;
+      case 'downloading':
+        if (st.version) updVersion = st.version;
+        showBanner({ title: t('updLoading')(updVersion), text: t('updLoadingText'), progress: st.percent || 0 });
+        break;
+      case 'ready':
+        bannerDismissed = false;
+        showBanner({
+          title: t('updReady')(st.version), text: t('updReadyText'),
+          actions: [
+            { label: t('updRestart'), primary: true, onClick: installUpdateNow },
+            { label: t('updLater'), onClick: () => hideBanner(true) },
+          ],
+        });
+        break;
+      case 'available-manual':
+        showBanner({
+          title: t('updAvailable')(st.version),
+          text: st.kind === 'portable' ? t('updPortable') : t('updZip'),
+          actions: [
+            { label: t('updDownload'), primary: true, onClick: () => { native.openDownloadPage(); hideBanner(true); } },
+            { label: t('updLater'), onClick: () => hideBanner(true) },
+          ],
+        });
+        break;
+    }
+  }
+  async function installUpdateNow() {
+    stop();
+    saveState(); // Projekt bleibt im Programm erhalten und ist nach dem Neustart wieder da
+    showBanner({ title: t('updInstalling'), text: t('updInstallingText') });
+    const ok = await native.installUpdate();
+    if (!ok) { hideBanner(); toast(t('updInstallFailed')); }
+  }
+  if (native && native.onUpdateStatus) {
+    native.onUpdateStatus(onUpdateStatus);
+    if (prefs.autoUpdate) setTimeout(() => checkForUpdates(false), 4000);
+  }
 
   // ---------- Start ----------
   $('#gbsMode').checked = prefs.gbs;

@@ -4,8 +4,21 @@ Editor für Game-Boy-Soundeffekte für Windows – auf Deutsch, umschaltbar auf 
 Der Klang entsteht in einem Nachbau des Game-Boy-Soundchips; fertige Effekte lassen sich als WAV
 in jeder Engine, in Videos usw. verwenden.
 
-> Stand: **Phase 2** – Klang-Engine, Editor, Projekte mit mehreren Effekten, Generator.
-> Windows-Installer, automatische Updates und GB-Studio-Export folgen.
+> Stand: **Phase 3** – Windows-Programm mit Installer und automatischen Updates.
+> Als Nächstes: Export für GB Studio.
+
+## Download
+
+Die neueste Version liegt unter [Releases](https://github.com/brokartell/fx-bro/releases/latest):
+
+| Datei | Wofür |
+|---|---|
+| **FX-Bro-Setup.exe** | Installer mit Startmenü- und Desktop-Verknüpfung, aktualisiert sich selbst (empfohlen) |
+| **FX-Bro-Portable.exe** | Eine einzelne EXE ohne Installation |
+| **FX-Bro-Windows.zip** | Zum Entpacken, dann *FX Bro.exe* starten |
+
+FX Bro ist nicht digital signiert: Beim ersten Start zeigt Windows evtl. die SmartScreen-Warnung –
+*„Weitere Informationen“* → *„Trotzdem ausführen“*.
 
 ## Funktionen
 
@@ -40,12 +53,23 @@ in jeder Engine, in Videos usw. verwenden.
 | Strg+D | Schritt duplizieren |
 | Strg+Entf | Schritt löschen |
 
+## Neue Version veröffentlichen
+
+1. In `package.json` die `version` erhöhen und in `CHANGELOG.md` einen Abschnitt `## x.y.z` anlegen.
+2. Nach `main` bringen (Pull Request mergen).
+3. Der Workflow *Release veröffentlichen* baut Installer, portable EXE und ZIP und legt das Release an.
+   Installierte Versionen finden das Update danach automatisch.
+
+Jeder Push auf einen Branch baut außerdem einen Test-Build (*Actions* → Lauf → *Artifacts*).
+
 ## Entwickeln
 
 ```bash
 npm install
 npm start        # startet das Programm
 npm test         # prüft Klang-Engine, Projektdateien und Generator
+npm run dist     # baut Installer, portable EXE und ZIP (auf Windows)
+npm run icon     # erzeugt das Programm-Symbol neu (scripts/make-icon.js)
 ```
 
 `src/index.html` läuft auch direkt im Browser (ohne Electron).
