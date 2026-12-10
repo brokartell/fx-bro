@@ -1,7 +1,7 @@
 {
   "name": "fx-bro",
   "productName": "FX Bro",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Game-Boy-Soundeffekt-Editor auf Deutsch",
   "author": "Jens Niebisch (Bro Kartell)",
   "license": "UNLICENSED",
@@ -70,5 +70,5 @@
       "url": "https://github.com/brokartell/fx-bro/releases/latest/download"
     }
   },
-  "homepage": "https://github.com/brokartell/fx-bro"
+  "homepage": "https://bro-kartell.com/fx-bro.html"
 }

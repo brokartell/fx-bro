@@ -12,7 +12,7 @@ const fs = require('fs');
 
 const FEED = (!app.isPackaged && process.env.FXBRO_UPDATE_URL)
   || 'https://github.com/brokartell/fx-bro/releases/latest/download';
-const DOWNLOAD_PAGE = 'https://github.com/brokartell/fx-bro/releases/latest';
+const DOWNLOAD_PAGE = 'https://bro-kartell.com/fx-bro.html';
 
 let win = null;
 let autoUpdater = null;     // electron-updater, nur für die installierte Version

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+- „Über FX Bro“: Link zur FX-Bro-Homepage, Impressum und Feedback-Adresse fxbro@bro-kartell.com
+- Update-Hinweis der portablen Version führt auf bro-kartell.com/fx-bro.html
+
 ## 0.4.1
 - VGM-Export: Effekte laufen in GB Studio jetzt im richtigen Tempo – vorher spielte GB Studio sie viermal zu schnell ab (z. B. Münze nur „bip bip“)
 
