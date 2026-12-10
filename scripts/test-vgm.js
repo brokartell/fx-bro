@@ -1,5 +1,5 @@
 // Prüft den VGM-Export mit den Regeln des GB-Studio-Umwandlers (VGM2GBSFX, utils/vgm2data.py):
-// Kopf, erlaubte Befehle und Register, NRx4 in jeder Zeile mit Kanal-Änderung, ein Frame pro Warte-Befehl.
+// Kopf, erlaubte Befehle und Register, NRx4 in jeder Zeile mit Kanal-Änderung, vier Warte-Befehle (à 1/240 s) pro Frame.
 'use strict';
 const assert = require('assert');
 const E = require('../src/engine.js');
@@ -23,6 +23,7 @@ function parseVgm(buf) {
   assert.strictEqual(v.getUint32(0x04, true), buf.length - 4, 'Dateiende-Angabe');
   let p = 0x34 + v.getUint32(0x34, true);
   const rows = [];
+  const ticks = [];
   let row = new Map();
   for (;;) {
     const cmd = buf[p++];
@@ -31,7 +32,8 @@ function parseVgm(buf) {
       const val = buf[p++];
       assert.ok(ALLOWED.has(addr), `verbotenes Register FF${addr.toString(16)}`);
       row.set(addr, val);
-    } else if (cmd === 0x62 || cmd === 0x66) {
+    } else if (cmd === 0x61 || cmd === 0x66) {
+      if (cmd === 0x61) { ticks.push(buf[p] | (buf[p + 1] << 8)); p += 2; }
       rows.push(row); row = new Map();
       if (cmd === 0x66) break;
     } else {
@@ -39,7 +41,15 @@ function parseVgm(buf) {
     }
   }
   assert.strictEqual(p, buf.length, 'Daten nach dem Ende');
-  return rows;
+  // 4 Schritte pro Frame, zusammen genau 735 Samples (1/60 s)
+  assert.strictEqual(ticks.length % 4, 0, 'Schritte pro Frame');
+  for (let i = 0; i < ticks.length; i += 4) assert.strictEqual(ticks[i] + ticks[i + 1] + ticks[i + 2] + ticks[i + 3], 735);
+  assert.strictEqual(v.getUint32(0x18, true), ticks.reduce((a, b) => a + b, 0), 'Gesamtlänge');
+  // nur die erste Zeile eines Frames darf Register schreiben
+  rows.forEach((r, i) => { if (i % 4 && i !== rows.length - 1) assert.strictEqual(r.size, 0, 'Schreiben mitten im Frame'); });
+  // Zeilen auf Frames zusammenfassen (die Schlusszeile bleibt die letzte)
+  const framesOut = rows.filter((_, i) => i % 4 === 0 || i === rows.length - 1);
+  return framesOut;
 }
 
 function check(eff, mask, label) {
