@@ -52,6 +52,7 @@
       noteNames: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'H'],
       gbsExample: 'nutzt K1/K3',
       ok: 'OK', cancel: 'Abbrechen',
+      wavPreview: 'In der Vorschau kann nicht gespeichert werden – WAV-Export gibt es in der Windows-Version.',
     },
     en: {
       nameTitle: 'Effect name',
@@ -103,6 +104,7 @@
       noteNames: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'],
       gbsExample: 'uses C1/C3',
       ok: 'OK', cancel: 'Cancel',
+      wavPreview: 'Saving is not possible in the preview – WAV export is in the Windows version.',
     },
   };
 })(typeof self !== 'undefined' ? self : this);

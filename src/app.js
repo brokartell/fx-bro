@@ -600,6 +600,8 @@
       if (p) toast(t('saved')(p.split(/[\\/]/).pop()));
       return;
     }
+    // In der Claude-Vorschau sind WAV-Downloads nicht erlaubt – dort nur ein Hinweis
+    if (window.claude && typeof window.claude.use === 'function') { toast(t('wavPreview')); return; }
     const url = URL.createObjectURL(new Blob([data], { type: 'audio/wav' }));
     const a = document.createElement('a');
     a.href = url; a.download = name;
