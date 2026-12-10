@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('native', {
   saveFile: (opts) => ipcRenderer.invoke('save-file', opts),
   openFile: (opts) => ipcRenderer.invoke('open-file', opts),
+  saveToFolder: (opts) => ipcRenderer.invoke('save-to-folder', opts),
   onOpenPath: (cb) => ipcRenderer.on('open-path', (_e, p, data) => cb(p, data)),
   onSaveAndClose: (cb) => ipcRenderer.on('save-and-close', () => cb()),
   setLanguage: (lang) => ipcRenderer.send('set-language', lang),

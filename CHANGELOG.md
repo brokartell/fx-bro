@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+- Export für GB Studio: Effekte als VGM-Datei, die GB Studio (ab 3.1) als Soundeffekt einliest – mit allen 4 Kanälen
+- Export-Menü: WAV oder VGM, für den aktuellen Effekt oder alle Effekte auf einmal in einen Ordner
+- VGM-Dateinamen ohne Umlaute (GB Studio macht daraus Code-Namen)
+- Schalter „GB-Studio-kompatibel“ erklärt jetzt: für VGM nicht nötig, er beschränkt auf Kanal 2 und 4 wie FX-Hammer-Effekte
+
 ## 0.3.0
 - Erste Windows-Version: Installer, portable EXE und ZIP
 - Automatische Updates (Installer-Version), Hinweis mit Download-Link bei portable/ZIP

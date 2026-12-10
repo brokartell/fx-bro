@@ -888,24 +888,95 @@
   });
 
   // ---------- Export ----------
-  async function exportWav() {
-    const r = E.render(effect, { sampleRate: SR, mask: mask() });
-    const data = E.encodeWav(r, true);
-    const name = (effect.name || 'effekt').replace(/[\\/:*?"<>|]+/g, '_').trim() + '.wav';
-    if (window.native && window.native.saveFile) {
-      const p = await window.native.saveFile({ defaultPath: name, filters: [{ name: 'WAV', extensions: ['wav'] }], data });
-      if (p) toast(t('saved')(p.split(/[\\/]/).pop()));
-      return;
+  const safeName = (n) => (n || 'effekt').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim() || 'effekt';
+  /** Für GB Studio: Umlaute umschreiben und nur einfache Zeichen behalten (GB Studio macht daraus Code-Namen). */
+  function asciiName(n) {
+    const map = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
+    const out = n.replace(/[äöüÄÖÜß]/g, (c) => map[c]).normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
+    return out || 'effekt';
+  }
+  /** Datei für einen Effekt: { name, data, info } */
+  function exportFile(ef, kind) {
+    if (kind === 'vgm') {
+      const r = E.encodeVgm(ef, { mask: mask() });
+      return { name: asciiName(safeName(ef.name)) + '.vgm', data: r.data, info: r };
     }
-    // In der Claude-Vorschau sind WAV-Downloads nicht erlaubt – dort nur ein Hinweis
-    if (window.claude && typeof window.claude.use === 'function') { toast(t('wavPreview')); return; }
-    const url = URL.createObjectURL(new Blob([data], { type: 'audio/wav' }));
+    return { name: safeName(ef.name) + '.wav', data: E.encodeWav(E.render(ef, { sampleRate: SR, mask: mask() }), true) };
+  }
+  function downloadBlob(name, data) {
+    const type = /\.wav$/i.test(name) ? 'audio/wav' : 'application/octet-stream';
+    const url = URL.createObjectURL(new Blob([data], { type }));
     const a = document.createElement('a');
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast(t('wavDone'));
   }
+  function vgmNote(info) {
+    const names = info.channels.map((c) => t('s' + (c + 1))).join(', ') || '–';
+    return t('vgmChannels')(names) + (info.panIgnored ? ' · ' + t('vgmPan') : '');
+  }
+
+  async function exportOne(kind) {
+    if (!hasNative() && inPreview()) { toast(t('previewNoSave')); return; }
+    const f = exportFile(effect, kind);
+    if (hasNative()) {
+      const filters = kind === 'vgm' ? [{ name: 'VGM (GB Studio)', extensions: ['vgm'] }] : [{ name: 'WAV', extensions: ['wav'] }];
+      const p = await window.native.saveFile({ defaultPath: f.name, filters, data: f.data });
+      if (!p) return;
+      toast(t('saved')(baseName(p)) + (f.info ? ' · ' + vgmNote(f.info) : ''));
+      return;
+    }
+    downloadBlob(f.name, f.data);
+    toast(t(kind === 'vgm' ? 'vgmDone' : 'wavDone') + (f.info ? ' · ' + vgmNote(f.info) : ''));
+  }
+
+  async function exportAll(kind) {
+    if (!hasNative() && inPreview()) { toast(t('previewNoSave')); return; }
+    const files = [];
+    const seen = new Set();
+    project.effects.forEach((ef, i) => {
+      const f = exportFile(ef, kind);
+      let name = f.name;
+      // doppelte Namen durchnummerieren, damit keine Datei eine andere überschreibt
+      for (let n = 2; seen.has(name.toLowerCase()); n++) name = f.name.replace(/(\.\w+)$/, ` ${n}$1`);
+      seen.add(name.toLowerCase());
+      files.push({ name, data: f.data });
+    });
+    if (window.native && window.native.saveToFolder) {
+      const r = await window.native.saveToFolder({ files });
+      if (r) toast(t('allDone')(r.count, r.folder));
+      return;
+    }
+    for (const f of files) downloadBlob(f.name, f.data);
+    toast(t('allDone')(files.length, 'Downloads'));
+  }
+
+  // Export-Menü
+  const exportMenu = $('#exportMenu');
+  function toggleExportMenu(open) {
+    const show = open == null ? exportMenu.hidden : open;
+    exportMenu.hidden = !show;
+    $('#btnExport').setAttribute('aria-expanded', String(show));
+    if (show) exportMenu.querySelector('button').focus();
+  }
+  $('#btnExport').addEventListener('click', (e) => { e.stopPropagation(); toggleExportMenu(); });
+  exportMenu.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-export]');
+    if (!b) return;
+    toggleExportMenu(false);
+    const k = b.dataset.export;
+    if (k.endsWith('-all')) exportAll(k.slice(0, 3)); else exportOne(k);
+  });
+  document.addEventListener('mousedown', (e) => { if (!exportMenu.hidden && !e.target.closest('.menu-wrap')) toggleExportMenu(false); });
+  exportMenu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { toggleExportMenu(false); $('#btnExport').focus(); e.stopPropagation(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const items = [...exportMenu.querySelectorAll('button')];
+      const i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+      e.preventDefault(); e.stopPropagation();
+    }
+  });
 
   let toastTimer = 0;
   function toast(msg) {
@@ -997,7 +1068,6 @@
     fillExamples();
     renderGrid(); markSelection(); renderInspector(); scheduleRender();
   });
-  $('#btnWav').addEventListener('click', exportWav);
   $('#btnLang').addEventListener('click', () => {
     prefs.lang = prefs.lang === 'de' ? 'en' : 'de'; savePrefs();
     applyI18n(); refreshAll();
