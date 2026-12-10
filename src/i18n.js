@@ -51,6 +51,7 @@
       newName: 'Neuer Effekt',
       noteNames: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'H'],
       gbsExample: 'nutzt K1/K3',
+      ok: 'OK', cancel: 'Abbrechen',
     },
     en: {
       nameTitle: 'Effect name',
@@ -101,6 +102,7 @@
       newName: 'New effect',
       noteNames: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'],
       gbsExample: 'uses C1/C3',
+      ok: 'OK', cancel: 'Cancel',
     },
   };
 })(typeof self !== 'undefined' ? self : this);

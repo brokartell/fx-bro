@@ -632,17 +632,39 @@
     if (src) src.loop = prefs.loop;
   });
   $('#masterVol').addEventListener('input', (e) => { prefs.vol = +e.target.value; applyVolume(); savePrefs(); });
-  $('#btnNew').addEventListener('click', () => {
-    if (!confirm(t('newConfirm'))) return;
+  // Eigener Bestätigungsdialog (statt confirm(), das nicht überall erlaubt ist)
+  function ask(msg) {
+    return new Promise((resolve) => {
+      const dlg = $('#confirm');
+      $('#confirmText').textContent = msg;
+      $('#confirmOk').textContent = t('ok');
+      $('#confirmCancel').textContent = t('cancel');
+      dlg.hidden = false;
+      $('#confirmOk').focus();
+      const done = (v) => {
+        dlg.hidden = true;
+        $('#confirmOk').onclick = $('#confirmCancel').onclick = dlg.onkeydown = dlg.onmousedown = null;
+        resolve(v);
+      };
+      $('#confirmOk').onclick = () => done(true);
+      $('#confirmCancel').onclick = () => done(false);
+      dlg.onmousedown = (e) => { if (e.target === dlg) done(false); };
+      dlg.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') done(false); };
+    });
+  }
+
+  $('#btnNew').addEventListener('click', async () => {
+    if (!(await ask(t('newConfirm')))) return;
     const e = E.defaultEffect();
     e.name = t('newName');
     e.steps[0].ch[1].mode = 'play';
     loadEffect(e);
   });
-  $('#exampleSelect').addEventListener('change', (e) => {
+  $('#exampleSelect').addEventListener('change', async (e) => {
     const ex = EX.find((x) => x.id === e.target.value);
     e.target.value = '';
-    if (!ex || !confirm(t('exampleConfirm'))) return;
+    e.target.blur();
+    if (!ex || !(await ask(t('exampleConfirm')))) return;
     const eff = ex.make();
     if (prefs.lang === 'en') eff.name = ex.en;
     loadEffect(eff);
@@ -667,6 +689,7 @@
   $('#btnDown').addEventListener('click', () => moveStep(1));
 
   document.addEventListener('keydown', (e) => {
+    if (!$('#confirm').hidden) return;
     const tag = e.target.tagName;
     const typing = tag === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number');
     if (typing) { if (e.key === 'Escape' || e.key === 'Enter') e.target.blur(); return; }
