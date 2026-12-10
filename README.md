@@ -1,6 +1,6 @@
 # FX Bro
 
-Editor für Game-Boy-Soundeffekte für Windows – auf Deutsch, umschaltbar auf Englisch.
+Editor für 8-Bit-Soundeffekte im Game-Boy-Klang – für GB Studio und jede andere Engine. Für Windows und im Browser, auf Deutsch, umschaltbar auf Englisch.
 Der Klang entsteht in einem Nachbau des Game-Boy-Soundchips; fertige Effekte lassen sich als WAV
 in jeder Engine, in Videos usw. verwenden.
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.2
+- „Über FX Bro“: neue Beschreibung – Editor für 8-Bit-Soundeffekte im Game-Boy-Klang, für GB Studio und jede andere Engine
+
 ## 0.5.1
 - „Über FX Bro“ aufgeräumt wie bei Pixel Bro: Version neben dem Namen, Copyright „Alle Rechte vorbehalten“, Hinweis zu Projektdateien und Updates, Knopf „OK“
 - Update-Knöpfe aus dem Fenster entfernt – sie stehen jetzt im Menü Hilfe
