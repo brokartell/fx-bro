@@ -1,0 +1,95 @@
+name: Release veröffentlichen
+
+# Veröffentlicht automatisch ein GitHub-Release, sobald eine neue Version
+# (package.json → "version") im Hauptzweig main landet.
+# Gibt es das Release zu dieser Version schon, passiert nichts.
+# Alternativ: Versionsmarke "v1.2.3" hochladen oder manuell starten.
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version prüfen
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$TAG" ]; then
+            echo "::error::Marke $GITHUB_REF_NAME passt nicht zur Version $VERSION in package.json"
+            exit 1
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::notice::Release $TAG gibt es schon – nichts zu tun."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.skip == 'false'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Release-Text aus CHANGELOG.md erzeugen
+        if: steps.version.outputs.skip == 'false'
+        run: bash scripts/release-notes.sh "${{ steps.version.outputs.version }}" > release-notes.md
+
+      - name: Abhängigkeiten installieren
+        if: steps.version.outputs.skip == 'false'
+        run: npm ci
+
+      - name: Tests
+        if: steps.version.outputs.skip == 'false'
+        run: npm test
+
+      - name: Installer, portable EXE und ZIP bauen
+        if: steps.version.outputs.skip == 'false'
+        run: npx electron-builder --win nsis portable zip --x64 --publish never
+
+      # latest.yml beschreibt das neueste Setup – die App liest sie für automatische Updates
+      - name: Update-Datei prüfen
+        if: steps.version.outputs.skip == 'false'
+        run: |
+          test -f dist/latest.yml || { echo "::error::dist/latest.yml fehlt – automatische Updates gingen nicht"; exit 1; }
+          cat dist/latest.yml
+          grep -q "version: ${{ steps.version.outputs.version }}" dist/latest.yml
+
+      - name: GitHub-Release erstellen
+        if: steps.version.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}   # nur hier, sonst will electron-builder selbst veröffentlichen
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            dist/FX-Bro-Setup.exe \
+            dist/FX-Bro-Portable.exe \
+            dist/FX-Bro-Windows.zip \
+            dist/latest.yml \
+            dist/FX-Bro-Setup.exe.blockmap \
+            --target "$GITHUB_SHA" \
+            --title "FX Bro ${{ steps.version.outputs.version }}" \
+            --notes-file release-notes.md \
+            --latest

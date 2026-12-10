@@ -215,6 +215,32 @@ input[type="range"] { accent-color: var(--accent); }
 .gen-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .gen-buttons .btn, .btn.wide { justify-content: center; }
 
+.brand-icon { image-rendering: pixelated; display: block; }
+
+/* ---------- Info-Dialog ---------- */
+.about-box { width: min(420px, calc(100vw - 32px)); }
+.about-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.about-name { font-size: 20px; font-weight: 700; }
+.about-box p { margin: 0 0 10px; color: var(--text-2); font-size: 13px; }
+.about-box a { color: var(--accent); }
+.about-updates { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 0; margin: 6px 0 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.about-updates[hidden] { display: none; }
+
+/* ---------- Update-Hinweis ---------- */
+.update-banner {
+  position: fixed; right: 18px; bottom: 18px; z-index: 9; width: min(420px, calc(100vw - 36px));
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.4);
+}
+.update-banner[hidden] { display: none; }
+.ub-icon { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
+.ub-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ub-body b { font-size: 14px; }
+.ub-body span { color: var(--text-2); font-size: 12px; }
+.ub-progress { height: 6px; margin-top: 6px; border-radius: 999px; background: var(--line-2); overflow: hidden; }
+.ub-progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.ub-actions { display: flex; flex-direction: column; gap: 6px; }
+
 @media (max-width: 1100px) {
   .layout { grid-template-columns: 200px minmax(0, 1fr) 320px; }
   .scopes { grid-template-columns: 1fr 300px; }
