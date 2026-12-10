@@ -323,10 +323,11 @@
   /*
    * Schreibt die Register des Game-Boy-Soundchips Frame für Frame in eine VGM-Datei (Version 1.61).
    * GB Studio wandelt VGM-Soundeffekte mit VGM2GBSFX um. Dabei gilt:
-   *  - jede Warte-Anweisung = genau ein Frame,
+   *  - jede Warte-Anweisung = ein Schritt des Effektspielers (in GB Studio 4 pro Frame),
    *  - ein Kanal gilt nur als benutzt, wenn im selben Frame sein NRx4-Register geschrieben wird,
    *  - NR50/NR51/NR52 würden die Musik mit beeinflussen → werden nicht geschrieben (kein Panorama).
    */
+  const TICK_SAMPLES = [184, 184, 184, 183]; // ein Frame = 4 Schritte des GB-Studio-Effektspielers
   const VGM_REG = {
     0: [0x00, 0x01, 0x02, 0x03, 0x04], // NR10–NR14
     1: [null, 0x06, 0x07, 0x08, 0x09], // NR21–NR24
@@ -396,7 +397,13 @@
         }
         for (const [r, v] of w) write(VGM_REG[c][r], v);
       }
-      for (let f = 0; f < st.frames; f++) { body.push(0x62); frames++; } // 0x62 = 1/60 s = ein Frame
+      // GB Studio spielt VGM-Effekte mit 4 Schritten pro Bild ab (getestet: 1 Warte-Befehl = 1/240 s).
+      // Deshalb pro Frame 4 Warte-Befehle à 1/240 s (184+184+184+183 = 735 Samples = 1/60 s) –
+      // so stimmt das Tempo in GB Studio und die Datei hat trotzdem die richtige Länge.
+      for (let f = 0; f < st.frames; f++) {
+        for (const n of TICK_SAMPLES) body.push(0x61, n & 0xff, n >> 8);
+        frames++;
+      }
     }
     // Am Ende alle benutzten Kanäle stumm schalten, damit nichts nachklingt
     for (const c of [...used].sort()) for (const [r, v] of cellWrites(c, { mode: 'off' })) write(VGM_REG[c][r], v);

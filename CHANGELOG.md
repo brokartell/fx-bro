@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- VGM-Export: Effekte laufen in GB Studio jetzt im richtigen Tempo – vorher spielte GB Studio sie viermal zu schnell ab (z. B. Münze nur „bip bip“)
+
 ## 0.4.0
 - Export für GB Studio: Effekte als VGM-Datei, die GB Studio (ab 3.1) als Soundeffekt einliest – mit allen 4 Kanälen
 - Export-Menü: WAV oder VGM, für den aktuellen Effekt oder alle Effekte auf einmal in einen Ordner
