@@ -86,6 +86,27 @@ ipcMain.handle('save-file', async (_e, { defaultPath, filters, data, path: targe
   return p;
 });
 
+// Mehrere Dateien in einen Ordner speichern (Export aller Effekte)
+ipcMain.handle('save-to-folder', async (_e, { files }) => {
+  const en = uiLang === 'en';
+  const r = await dialog.showOpenDialog(win, {
+    title: en ? 'Choose a folder for the export' : 'Ordner für den Export wählen',
+    buttonLabel: en ? 'Export here' : 'Hierhin exportieren',
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  if (r.canceled || !r.filePaths.length) return null;
+  const dir = r.filePaths[0];
+  let count = 0;
+  for (const f of files || []) {
+    // nur einfache Dateinamen mit passender Endung – nie in andere Ordner schreiben
+    const name = path.basename(String(f.name || ''));
+    if (!/\.(wav|vgm)$/i.test(name) || name !== f.name) continue;
+    await fs.writeFile(path.join(dir, name), Buffer.from(f.data));
+    count++;
+  }
+  return { folder: dir, count };
+});
+
 ipcMain.handle('open-file', async (_e, { filters }) => {
   const r = await dialog.showOpenDialog(win, { filters, properties: ['openFile'] });
   if (r.canceled || !r.filePaths.length) return null;

@@ -319,10 +319,107 @@
     return new Uint8Array(buf);
   }
 
+  // ---------- VGM-Export (für GB Studio) ----------
+  /*
+   * Schreibt die Register des Game-Boy-Soundchips Frame für Frame in eine VGM-Datei (Version 1.61).
+   * GB Studio wandelt VGM-Soundeffekte mit VGM2GBSFX um. Dabei gilt:
+   *  - jede Warte-Anweisung = genau ein Frame,
+   *  - ein Kanal gilt nur als benutzt, wenn im selben Frame sein NRx4-Register geschrieben wird,
+   *  - NR50/NR51/NR52 würden die Musik mit beeinflussen → werden nicht geschrieben (kein Panorama).
+   */
+  const VGM_REG = {
+    0: [0x00, 0x01, 0x02, 0x03, 0x04], // NR10–NR14
+    1: [null, 0x06, 0x07, 0x08, 0x09], // NR21–NR24
+    2: [0x0a, 0x0b, 0x0c, 0x0d, 0x0e], // NR30–NR34
+    3: [null, 0x10, 0x11, 0x12, 0x13], // NR41–NR44
+  };
+
+  /** Registerwerte für ein Feld. Ergebnis: Liste [Registernummer 0–4, Wert]; leer bei „weiter“. */
+  function cellWrites(c, cell, wave) {
+    if (!cell || cell.mode === 'hold') return [];
+    const kind = KINDS[c];
+    if (cell.mode === 'off') {
+      // DAC aus = Kanal stumm; NRx4 muss mitgeschrieben werden, sonst verwirft der Umwandler den Kanal
+      return kind === 'wave' ? [[0, 0x00], [4, 0x00]] : [[2, 0x00], [4, 0x00]];
+    }
+    const trig = cell.mode === 'play' ? 0x80 : 0x00;
+    const env = (v) => ((v.vol & 15) << 4) | (v.envDir > 0 ? 0x08 : 0) | (v.envPace & 7);
+    if (kind === 'pulse') {
+      const reg = regForNote('pulse', cell.note, cell.fine);
+      const w = [];
+      if (c === 0 && trig) w.push([0, ((cell.sweepPace & 7) << 4) | (cell.sweepDir < 0 ? 0x08 : 0) | (cell.sweepShift & 7)]);
+      w.push([1, (cell.duty & 3) << 6]);
+      if (trig) w.push([2, env(cell)]);
+      w.push([3, reg & 0xff], [4, trig | (reg >> 8)]);
+      return w;
+    }
+    if (kind === 'wave') {
+      const reg = regForNote('wave', cell.note, cell.fine);
+      const w = [];
+      if (trig) w.push([0, 0x80], [1, 0x00]);
+      w.push([2, (cell.level & 3) << 5], [3, reg & 0xff], [4, trig | (reg >> 8)]);
+      return w;
+    }
+    const w = [];
+    if (trig) w.push([1, 0x00], [2, env(cell)]);
+    w.push([3, ((cell.shift & 15) << 4) | (cell.short ? 0x08 : 0) | (cell.div & 7)], [4, trig]);
+    return w;
+  }
+
+  /**
+   * VGM-Datei für einen Effekt. opts: { mask: [bool×4] }
+   * Ergebnis: { data: Uint8Array, channels: [benutzte Kanäle 0–3], panIgnored: bool, frames }
+   */
+  function encodeVgm(effect, opts) {
+    opts = opts || {};
+    const mask = opts.mask || [true, true, true, true];
+    const body = [];
+    const used = new Set();
+    let panIgnored = false;
+    let waveLoaded = false;
+    let frames = 0;
+    const write = (aa, v) => body.push(0xb3, aa, v & 0xff);
+
+    for (const st of effect.steps) {
+      for (let c = 0; c < 4; c++) {
+        if (!mask[c]) continue;
+        const cell = st.ch[c];
+        const w = cellWrites(c, cell, effect.wave);
+        if (!w.length) continue;
+        if (cell.mode !== 'off') used.add(c);
+        if (cell.pan && cell.pan !== 'C') panIgnored = true;
+        // Wellenform einmal komplett (16 Bytes) laden, bevor Kanal 3 zum ersten Mal anschlägt
+        if (c === 2 && cell.mode === 'play' && !waveLoaded) {
+          write(0x0a, 0x00); // DAC aus, damit der Wave-Speicher beschrieben werden darf
+          for (let i = 0; i < 16; i++) write(0x20 + i, ((effect.wave[i * 2] & 15) << 4) | (effect.wave[i * 2 + 1] & 15));
+          waveLoaded = true;
+        }
+        for (const [r, v] of w) write(VGM_REG[c][r], v);
+      }
+      for (let f = 0; f < st.frames; f++) { body.push(0x62); frames++; } // 0x62 = 1/60 s = ein Frame
+    }
+    // Am Ende alle benutzten Kanäle stumm schalten, damit nichts nachklingt
+    for (const c of [...used].sort()) for (const [r, v] of cellWrites(c, { mode: 'off' })) write(VGM_REG[c][r], v);
+    body.push(0x66);
+
+    const HEADER = 0x100;
+    const buf = new Uint8Array(HEADER + body.length);
+    const v = new DataView(buf.buffer);
+    buf.set([0x56, 0x67, 0x6d, 0x20], 0);           // "Vgm "
+    v.setUint32(0x04, buf.length - 4, true);          // Dateiende
+    v.setUint32(0x08, 0x161, true);                   // Version 1.61
+    v.setUint32(0x18, frames * 735, true);            // Gesamtlänge in Samples (44,1 kHz)
+    v.setUint32(0x24, 60, true);                      // Bildrate
+    v.setUint32(0x34, HEADER - 0x34, true);           // Daten beginnen bei 0x100
+    v.setUint32(0x80, CPU_HZ, true);                  // Game Boy (DMG)
+    buf.set(body, HEADER);
+    return { data: buf, channels: [...used].sort(), panIgnored, frames };
+  }
+
   return {
     CPU_HZ, FRAME_HZ, MAX_STEPS, MAX_FRAMES, KINDS, WAVE_PRESETS,
     noteHz, regForNote, hzForReg, noiseHz, makeWave,
     defaultCell, defaultStep, defaultEffect, normalizeEffect,
-    duration, render, encodeWav,
+    duration, render, encodeWav, encodeVgm,
   };
 });

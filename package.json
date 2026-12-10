@@ -1,7 +1,7 @@
 {
   "name": "fx-bro",
   "productName": "FX Bro",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Game-Boy-Soundeffekt-Editor auf Deutsch",
   "author": "Jens Niebisch (Bro Kartell)",
   "license": "UNLICENSED",
@@ -9,7 +9,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node scripts/test-engine.js && node scripts/test-project.js",
+    "test": "node scripts/test-engine.js && node scripts/test-project.js && node scripts/test-vgm.js",
     "icon": "node scripts/make-icon.js",
     "dist": "electron-builder --win nsis portable zip --x64 --publish never"
   },
