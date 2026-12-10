@@ -3,6 +3,7 @@
 ## 0.5.1
 - „Über FX Bro“ aufgeräumt wie bei Pixel Bro: Version neben dem Namen, Copyright „Alle Rechte vorbehalten“, Hinweis zu Projektdateien und Updates, Knopf „OK“
 - Update-Knöpfe aus dem Fenster entfernt – sie stehen jetzt im Menü Hilfe
+- Neues Programm-Symbol: der Bro aus Pixel Bro mit lila Kopfhörern
 
 ## 0.5.0
 - Neue Menüleiste oben wie bei Pixel Bro: Datei · Bearbeiten · Sound · Ansicht · Hilfe

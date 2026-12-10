@@ -4,31 +4,62 @@ const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 
-// FX-Bro-Symbol: Rechteck-Ton (Pulskanal) auf Bernstein (16 × 16 Pixel)
+// FX-Bro-Symbol: der Bro aus Pixel Bro mit lila Kopfhörern auf FX-Gelb (32 × 32 Pixel, Entwurf izec313)
 const art = [
-  '................',
-  '..############..',
-  '.#bbbbbbbbbbbb#.',
-  '.#aaaaaaaaaaaa#.',
-  '.#akkkkaaaaaaa#.',
-  '.#akaakaakkkka#.',
-  '.#akaakaakaaka#.',
-  '.#akaakaakaaka#.',
-  '.#akaakaakaaka#.',
-  '.#akaakaakaaka#.',
-  '.#kkaakaakaakk#.',
-  '.#aaaakkkkaaaa#.',
-  '.#aaaaaaaaaaaa#.',
-  '.#dddddddddddd#.',
-  '..############..',
-  '................',
+  '................................',
+  '................................',
+  '....########################....',
+  '....########################....',
+  '..##aaaaaahhhhhhhhhhhhaaaaaa##..',
+  '..##aaaaaahhhhhhhhhhhhaaaaaa##..',
+  '..##aaaahhpppppppppppphhaaaa##..',
+  '..##aaaahhpppppppppppphhaaaa##..',
+  '..##aahhpppppppppppppppphhaa##..',
+  '..##aahhpppppppppppppppphhaa##..',
+  '..##aahhppsssssssssspppphhaa##..',
+  '..##aahhppsssssssssspppphhaa##..',
+  '..##hhhhsssssssssssssssshhhh##..',
+  '..##hhhhsssssssssssssssshhhh##..',
+  '..##hhhhsskkkksssskkkksshhhh##..',
+  '..##hhHHsskkkksssskkkkssHHhh##..',
+  '..##hhHHkkkkkkkkkkkkkkkkHHhh##..',
+  '..##hhHHkkkkkkkkkkkkkkkkHHhh##..',
+  '..##hhHHsskkkksssskkkkssHHhh##..',
+  '..##hhhhsskkkksssskkkksshhhh##..',
+  '..##aahhsssssssssssssssshhaa##..',
+  '..##aahhsssssssssssssssshhaa##..',
+  '..##aaaassssswwwwwwsssssaaaa##..',
+  '..##aaaassssswwwwwwsssssaaaa##..',
+  '..##aaaaaassssssssssssaaaaaa##..',
+  '..##aaaaaassssssssssssaaaaaa##..',
+  '..##aaaaaaaassssssssaaaaaaaa##..',
+  '..##aaaaaaaassssssssaaaaaaaa##..',
+  '....########################....',
+  '....########################....',
+  '................................',
+  '................................',
 ];
 const C = {
-  '.': [0, 0, 0, 0], '#': [26, 19, 5, 255], a: [255, 176, 32, 255], b: [255, 214, 128, 255],
-  d: [214, 136, 0, 255], k: [26, 19, 5, 255],
+  '.': [0, 0, 0, 0], '#': [36, 26, 5, 255], a: [255, 176, 32, 255], h: [124, 92, 255, 255], H: [80, 56, 200, 255],
+  p: [255, 122, 198, 255], s: [255, 214, 150, 255], k: [20, 20, 30, 255], w: [255, 255, 255, 255],
 };
+const N = art.length; // Rastergröße (32 × 32)
 function px(x, y) {
   return C[art[y][x]];
+}
+/** Farbe eines Zielpixels: ab 32 px genau das Raster, darunter Mittelwert der überdeckten Rasterpunkte. */
+function sample(x, y, size) {
+  if (size >= N) { const sc = size / N; return px(Math.floor(x / sc), Math.floor(y / sc)); }
+  const f = N / size, acc = [0, 0, 0, 0];
+  let n = 0;
+  for (let yy = Math.floor(y * f); yy < Math.ceil((y + 1) * f); yy++) {
+    for (let xx = Math.floor(x * f); xx < Math.ceil((x + 1) * f); xx++) {
+      const c = px(xx, yy); const al = c[3] / 255;
+      acc[0] += c[0] * al; acc[1] += c[1] * al; acc[2] += c[2] * al; acc[3] += c[3]; n++;
+    }
+  }
+  const a = acc[3] / n;
+  return a ? [acc[0] / (acc[3] / 255), acc[1] / (acc[3] / 255), acc[2] / (acc[3] / 255), a].map(Math.round) : [0, 0, 0, 0];
 }
 
 function png(size, out) {
@@ -38,12 +69,11 @@ function png(size, out) {
 }
 
 function pngBuffer(size) {
-  const scale = size / 16;
   const raw = Buffer.alloc((size * 4 + 1) * size);
   for (let y = 0; y < size; y++) {
     raw[y * (size * 4 + 1)] = 0;
     for (let x = 0; x < size; x++) {
-      const c = px(Math.floor(x / scale), Math.floor(y / scale));
+      const c = sample(x, y, size);
       raw.set(c, y * (size * 4 + 1) + 1 + x * 4);
     }
   }
