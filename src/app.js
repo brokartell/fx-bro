@@ -905,7 +905,7 @@
       for (let x = 0; x < W; x++) {
         const i = a + Math.floor((x / W) * WIN);
         const v = i < n ? data[i] : 0;
-        const y = H / 2 - v * (H / 2 - 3 * dpr);
+        const y = H / 2 - v * (H / 2 - 6 * dpr);
         if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
       }
       g.stroke();
