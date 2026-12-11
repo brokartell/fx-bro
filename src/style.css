@@ -313,10 +313,10 @@ input[type="range"] { accent-color: var(--accent); }
 /* ---------- Hilfe-Fenster: Anleitung, Tastenkürzel, Was ist neu? (wie bei Pixel Bro) ---------- */
 .dlg { animation: pop .12s ease-out; }
 .dlg-box { display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 40px); padding: 20px 22px; }
-.dlg-box.md { width: min(520px, calc(100vw - 32px)); }
+.dlg-box.md { width: min(560px, calc(100vw - 32px)); }
 .dlg-box.xl { width: min(900px, calc(100vw - 32px)); }
 .dlg-title { margin: 0; font-size: 18px; font-weight: 700; }
-.dlg-body { min-height: 0; overflow: auto; color: var(--text-2); font-size: 14px; }
+.dlg-body { min-height: 0; overflow-x: hidden; overflow-y: auto; color: var(--text-2); font-size: 14px; }
 .dlg-box .modal-buttons { margin-top: 2px; }
 .dlg kbd { font: 600 11.5px var(--mono); padding: 2px 7px; border-radius: 5px; background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text); white-space: nowrap; }
 .dlg code { font: 12.5px var(--mono); color: var(--text); }
@@ -324,7 +324,7 @@ input[type="range"] { accent-color: var(--accent); }
 
 .wn { display: flex; flex-direction: column; gap: 12px; }
 .wn-lead { margin: 0; color: var(--text); }
-.wn-list { display: flex; flex-direction: column; gap: 12px; max-height: min(52vh, 480px); overflow-y: auto; padding-right: 8px; margin-right: -8px; }
+.wn-list { display: flex; flex-direction: column; gap: 12px; }
 .wn-entry h4 { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
 .wn-v { padding: 2px 7px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font: 700 11px var(--mono); }
 .wn-entry ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; }

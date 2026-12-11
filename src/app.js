@@ -12,7 +12,7 @@
   const KEY_PROJECT = 'fxbro.project';
   const KEY_PREFS = 'fxbro.prefs';
   const SR = 44100;
-  const APP_VERSION = '0.5.3'; // muss zu package.json passen (prüft npm test)
+  const APP_VERSION = '0.5.4'; // muss zu package.json passen (prüft npm test)
 
   // ---------- Zustand ----------
   const hadStoredState = !!(readJson(KEY_PREFS) || readJson(KEY_PROJECT) || readJson(KEY_EFFECT)); // schon mal benutzt?

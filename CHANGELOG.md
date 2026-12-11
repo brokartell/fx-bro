@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.4
+- „Was ist neu?“ und die anderen Hilfe-Fenster ohne waagerechten Schieberegler – bei langem Inhalt wird nur senkrecht gescrollt, das Fenster ist etwas breiter
+
 ## 0.5.3
 - Neues Hilfe-Menü wie bei Pixel Bro: **Anleitung** (Erste Schritte, Schritte & Aktionen, die 4 Kanäle, Generator, Projekte, GB Studio, WAV), **Tastenkürzel** (F1) und **Was ist neu?**
 - Nach einem Update zeigt FX Bro einmal kurz, was neu ist
