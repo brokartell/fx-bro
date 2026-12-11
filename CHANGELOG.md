@@ -4,6 +4,7 @@
 - Neues Hilfe-Menü wie bei Pixel Bro: **Anleitung** (Erste Schritte, Schritte & Aktionen, die 4 Kanäle, Generator, Projekte, GB Studio, WAV), **Tastenkürzel** (F1) und **Was ist neu?**
 - Nach einem Update zeigt FX Bro einmal kurz, was neu ist
 - „Über FX Bro“: neue Beschreibung – Editor für 8-Bit-Soundeffekte im Game-Boy-Klang, für GB Studio und jede andere Engine
+- Icon ohne durchsichtigen Rand – in der Taskleiste jetzt so groß wie andere Programme
 
 ## 0.5.1
 - „Über FX Bro“ aufgeräumt wie bei Pixel Bro: Version neben dem Namen, Copyright „Alle Rechte vorbehalten“, Hinweis zu Projektdateien und Updates, Knopf „OK“
