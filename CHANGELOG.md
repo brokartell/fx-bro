@@ -3,6 +3,7 @@
 ## 0.6.0
 - Melodien & Jingles: Noten über die Tastatur eingeben wie auf einem Klavier (untere Buchstabenreihe = eine Oktave, Reihe darüber = die nächste, Zahlen = Halbtöne). Jede Note wird kurz angespielt und springt einen Schritt weiter, am Ende kommt automatisch ein neuer Schritt dazu
 - Taste 1 = Pause, + / − = Oktave (Anzeige über der Tabelle)
+- Klaviatur unter der Tonhöhe: Note direkt anklicken statt am Regler zu suchen, ‹ › wechselt die Oktave, die aktuelle Note leuchtet in der Kanalfarbe
 - Knopf „Für alle Schritte“ bei der Dauer – gleichmäßiges Tempo für Melodien
 - Generator: neue Jingles „Geschafft“ und „Game Over“
 - Bis zu 128 Schritte pro Effekt (vorher 64)

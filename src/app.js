@@ -258,6 +258,48 @@
     return row;
   }
 
+  /** Kleine Klaviatur unter der Tonhöhe: eine Oktave zum Anklicken, ‹ › blättert, die aktuelle Note ist markiert. */
+  const pianoView = { key: '', oct: 5 };
+  function pianoKeys(cell, c) {
+    const key = `${cur}:${sel.step}:${c}`;
+    if (pianoView.key !== key) { pianoView.key = key; pianoView.oct = Math.floor(cell.note / 12) - 1; }
+    const box = el('div', 'piano');
+    const nav = el('div', 'piano-nav');
+    const prev = el('button', 'btn small icon', '‹'), next = el('button', 'btn small icon', '›');
+    const lbl = el('span', 'piano-oct', escapeHtml(t('octave')(pianoView.oct)));
+    prev.title = t('pianoPrev'); next.title = t('pianoNext');
+    prev.disabled = pianoView.oct <= 1; next.disabled = pianoView.oct >= 7;
+    const redraw = () => { const n = pianoKeys(cell, c); box.replaceWith(n); };
+    prev.addEventListener('click', () => { pianoView.oct--; redraw(); });
+    next.addEventListener('click', () => { pianoView.oct++; redraw(); });
+    nav.append(prev, lbl, next);
+    const keys = el('div', 'piano-keys');
+    const base = (pianoView.oct + 1) * 12;
+    const WHITE = [0, 2, 4, 5, 7, 9, 11, 12], BLACK = [[1, 1], [3, 2], [6, 4], [8, 5], [10, 6]];
+    const names = t('noteNames');
+    const mk = (semi, cls, pos) => {
+      const n = base + semi;
+      const b = el('button', 'pk ' + cls + (n === cell.note ? ' on' : ''));
+      b.style.setProperty('--i', pos);
+      b.title = noteName(n);
+      if (cls === 'w') b.textContent = semi % 12 === 0 ? noteName(n) : names[semi % 12];
+      b.disabled = n < 24 || n > 108;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => {
+        checkpoint();
+        cell.note = n;
+        if (cell.mode === 'hold' || cell.mode === 'off') cell.mode = 'play';
+        changed();
+        previewNote(sel.step, c);
+      });
+      keys.appendChild(b);
+    };
+    WHITE.forEach((semi, i) => mk(semi, 'w', i));
+    BLACK.forEach(([semi, after]) => mk(semi, 'b', after));
+    box.append(nav, keys);
+    return box;
+  }
+
   function section(title) {
     const s = el('div', 'section');
     if (title) s.appendChild(el('h3', '', escapeHtml(title)));
@@ -341,7 +383,12 @@
         const reg = E.regForNote(kind, cell.note, cell.fine);
         hzHelp.textContent = `${fmtHz(E.hzForReg(kind, reg))} · Reg ${reg}`;
       };
-      sp.appendChild(slider(t('note'), 24, 108, cell.note, (v) => noteName(v), (v) => { cell.note = v; showHz(); }));
+      sp.appendChild(slider(t('note'), 24, 108, cell.note, (v) => noteName(v), (v) => {
+        cell.note = v; showHz();
+        const pn = sp.querySelector('.piano'); // Klaviatur läuft mit
+        if (pn) { pianoView.key = ''; pn.replaceWith(pianoKeys(cell, c)); }
+      }));
+      sp.appendChild(pianoKeys(cell, c));
       sp.appendChild(slider(t('fine'), -64, 64, cell.fine, (v) => (v > 0 ? '+' + v : String(v)), (v) => { cell.fine = v; showHz(); }));
       showHz();
       sp.appendChild(hzHelp);

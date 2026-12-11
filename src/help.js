@@ -7,10 +7,12 @@
   const WHATS_NEW = [
     { v: '0.6.0', de: 'Melodien & Jingles', en: 'Melodies & jingles',
       itemsDe: ['<b>Noten über die Tastatur</b> eingeben wie auf einem Klavier – jede Note springt einen Schritt weiter, am Ende kommt ein neuer Schritt dazu',
+        '<b>Klaviatur</b> unter der Tonhöhe: Note einfach anklicken statt am Regler zu suchen',
         '<b>1</b> = Pause, <b>+ / −</b> = Oktave, <b>„Für alle Schritte“</b> gibt der Melodie ein gleichmäßiges Tempo',
         'Neu im Generator: die Jingles <b>Geschafft</b> und <b>Game Over</b>',
         'Bis zu <b>128 Schritte</b> pro Effekt (vorher 64) – mehr dazu unter Hilfe → Anleitung → Melodien & Jingles'],
       itemsEn: ['<b>Enter notes with the keyboard</b> like on a piano – each note moves one step on, at the end a new step is added',
+        '<b>Piano</b> under the pitch: just click a note instead of hunting with the slider',
         '<b>1</b> = rest, <b>+ / −</b> = octave, <b>“For all steps”</b> gives the melody an even tempo',
         'New in the generator: the jingles <b>Victory</b> and <b>Game over</b>',
         'Up to <b>128 steps</b> per effect (was 64) – more under Help → Guide → Melodies & jingles'] },
@@ -148,6 +150,7 @@
           <li><b>1</b> setzt eine <b>Pause</b> (Kanal aus) und geht weiter</li>
           <li><b>+</b> und <b>−</b> stellen die <b>Oktave</b> ein – sie steht über der Tabelle</li>
           <li>Jede Taste spielt die Note kurz an, damit du hörst, was du tippst. <b>Strg+Z</b> nimmt eine falsche Note zurück</li>
+          <li>Lieber mit der Maus? Rechts unter <b>Tonhöhe</b> liegt eine kleine <b>Klaviatur</b>: Taste anklicken, ‹ › wechselt die Oktave</li>
           <li>Rauschen (K4) hat keine Noten – dort klickst du wie gewohnt</li></ul>
         <h4>Tipps</h4>
         <ul><li>Eine Note länger halten: einfach den nächsten Schritt leer lassen (Pfeil ↓) – der Kanal klingt weiter</li>
@@ -169,6 +172,7 @@
           <li><b>1</b> sets a <b>rest</b> (channel off) and moves on</li>
           <li><b>+</b> and <b>−</b> set the <b>octave</b> – it is shown above the table</li>
           <li>Every key plays the note briefly so you hear what you type. <b>Ctrl+Z</b> takes back a wrong note</li>
+          <li>Prefer the mouse? On the right under <b>Pitch</b> there is a small <b>piano</b>: click a key, ‹ › changes the octave</li>
           <li>Noise (C4) has no notes – click there as usual</li></ul>
         <h4>Tips</h4>
         <ul><li>Hold a note longer: just leave the next step empty (arrow ↓) – the channel keeps sounding</li>
@@ -185,7 +189,7 @@
           <div class="gd-card"><b><span class="dot c4"></span>K4 · Rauschen</b><p>Zischen und Krachen – für Explosionen, Treffer, Schritte und Schüsse. „Metallisch“ klingt heller und klirrender.</p></div>
         </div>
         <h4>Einstellungen</h4>
-        <ul><li><b>Tonhöhe</b> und <b>Feinstimmung</b> (Notenname und Hz stehen dabei)</li>
+        <ul><li><b>Tonhöhe</b> per Regler oder Klaviatur, dazu <b>Feinstimmung</b> (Notenname und Hz stehen dabei)</li>
           <li><b>Pulsbreite</b> (K1/K2): 12,5 % klingt dünn, 50 % voll und hohl</li>
           <li><b>Lautstärke</b> und <b>Hüllkurve</b>: der Ton wird von selbst leiser oder lauter, „Tempo“ bestimmt wie schnell</li>
           <li><b>Panorama:</b> links, Mitte oder rechts</li>
@@ -199,7 +203,7 @@
           <div class="gd-card"><b><span class="dot c4"></span>C4 · Noise</b><p>Hissing and crashing – for explosions, hits, footsteps and shots. “Metallic” sounds brighter and more clanky.</p></div>
         </div>
         <h4>Settings</h4>
-        <ul><li><b>Pitch</b> and <b>fine tune</b> (note name and Hz are shown)</li>
+        <ul><li><b>Pitch</b> with the slider or the piano, plus <b>fine tune</b> (note name and Hz are shown)</li>
           <li><b>Pulse width</b> (C1/C2): 12.5 % sounds thin, 50 % full and hollow</li>
           <li><b>Volume</b> and <b>envelope</b>: the tone gets quieter or louder by itself, “speed” sets how fast</li>
           <li><b>Panning:</b> left, centre or right</li>
