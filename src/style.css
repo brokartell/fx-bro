@@ -1,4 +1,5 @@
 :root {
+  --side: 230px; /* Breite der Effekte-Spalte – das Namensfeld oben ist genauso breit */
   --bg: #0f1014;
   --bg-2: #15171d;
   --panel: #1a1d25;
@@ -91,7 +92,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Zweite Zeile: Effektname und Abspielen */
 .topbar {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 12px;
   padding: 8px 14px; background: var(--bg-2); border-bottom: 1px solid var(--line);
 }
 .brand {
@@ -105,7 +106,7 @@ button, input, select { font: inherit; color: inherit; }
 .group { display: flex; align-items: center; gap: 6px; }
 .spacer { flex: 1; }
 .name-input {
-  width: 200px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
+  width: var(--side); flex: none; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
   background: var(--panel); outline: none; user-select: text;
 }
 .name-input:focus { border-color: var(--accent); }
@@ -146,7 +147,7 @@ button, input, select { font: inherit; color: inherit; }
 input[type="range"] { accent-color: var(--accent); }
 
 /* ---------- Hauptbereich ---------- */
-.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr) 360px; gap: 12px; padding: 12px 14px; min-height: 0; }
+.layout { display: grid; grid-template-columns: var(--side) minmax(0, 1fr) 360px; gap: 12px; padding: 12px 14px; min-height: 0; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .steps { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .panel-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -307,7 +308,8 @@ input[type="range"] { accent-color: var(--accent); }
 .ub-actions { display: flex; flex-direction: column; gap: 6px; }
 
 @media (max-width: 1100px) {
-  .layout { grid-template-columns: 200px minmax(0, 1fr) 320px; }
+  :root { --side: 200px; }
+  .layout { grid-template-columns: var(--side) minmax(0, 1fr) 320px; }
   .scopes { grid-template-columns: 1fr 300px; }
 }
 
