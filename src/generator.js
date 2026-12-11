@@ -9,7 +9,7 @@
 })(typeof self !== 'undefined' ? self : this, function (E) {
   'use strict';
 
-  const KINDS = ['coin', 'jump', 'laser', 'explosion', 'hit', 'powerup', 'blip', 'random'];
+  const KINDS = ['coin', 'jump', 'laser', 'explosion', 'hit', 'powerup', 'blip', 'win', 'lose', 'random'];
   const CHORDS = [[0, 4, 7], [0, 3, 7], [0, 5, 7], [0, 4, 7, 11], [0, 2, 4, 7]];
 
   function tools(rng) {
@@ -98,6 +98,26 @@
     blip(T) {
       return [[T.int(3, 7), { 1: play({ note: T.int(70, 94), duty: T.int(0, 3), vol: T.int(10, 14), envDir: -1, envPace: T.int(1, 2) }) }]];
     },
+    // Jingles: kleine Melodie auf K2, dazu (ohne GB-Studio-Modus) Begleitung auf K1 und Bass auf K3
+    win(T, gbs) {
+      const MOTIFS = [
+        [[0, 1], [4, 1], [7, 1], [12, 4]],
+        [[7, 1], [7, 1], [7, 1], [12, 4]],
+        [[0, 1], [4, 1], [7, 1], [4, 1], [7, 1], [12, 4]],
+        [[0, 1], [2, 1], [4, 1], [5, 1], [7, 2], [12, 4]],
+        [[0, 1], [0, 1], [7, 2], [4, 1], [12, 4]],
+      ];
+      return jingle(T, gbs, T.pick(MOTIFS), T.int(60, 67), T.int(5, 7), [0, 4, 7]);
+    },
+    lose(T, gbs) {
+      const MOTIFS = [
+        [[3, 2], [2, 2], [1, 2], [0, 6]],
+        [[12, 1], [7, 1], [3, 1], [0, 5]],
+        [[7, 2], [3, 2], [0, 2], [-1, 1], [0, 5]],
+        [[0, 1], [-2, 1], [-4, 1], [-5, 1], [-7, 5]],
+      ];
+      return jingle(T, gbs, T.pick(MOTIFS), T.int(62, 69), T.int(7, 9), [0, 3, 7]);
+    },
     random(T, gbs) {
       const chans = gbs ? [1, 3] : [0, 1, 2, 3];
       const n = T.int(1, 6);
@@ -122,6 +142,30 @@
       return rows;
     },
   };
+
+  /** Baut einen Jingle aus Motiv [[Halbton, Länge], …]: Melodie K2, Begleitung K1, Bass K3 (Wave), Schlag K4 im GB-Studio-Modus. */
+  function jingle(T, gbs, motif, base, unit, chord) {
+    const duty = T.int(1, 2), rows = [];
+    motif.forEach(([off, len], i) => {
+      const last = i === motif.length - 1;
+      const cells = { 1: play({ note: base + off, duty, vol: last ? 14 : 12, envDir: -1, envPace: last ? T.int(4, 6) : 2 }) };
+      if (!gbs) {
+        if (i === 0) cells[2] = play({ note: base - 12 + chord[0], level: 2 });
+        if (last) {
+          let h = base + chord[2]; // Quinte des Akkords, knapp unter dem Schlusston
+          while (h >= base + off) h -= 12;
+          while (base + off - h > 12) h += 12;
+          cells[0] = play({ note: h, duty: 1, vol: 9, envDir: -1, envPace: 5 });
+          cells[2] = play({ note: base - 12 + (off >= 0 ? 0 : -12), level: 2 });
+        }
+      } else if (i === 0 || last) {
+        cells[3] = play({ shift: T.int(1, 3), div: 1, short: true, vol: 9, envDir: -1, envPace: 1 });
+      }
+      rows.push([unit * len, cells]);
+    });
+    if (!gbs) rows.push([1, { 2: OFF }]); // Wave hat keine Hüllkurve – am Ende ausschalten
+    return rows;
+  }
 
   /** Neuer Effekt einer Art. opts: { gbs, rng, name } */
   function generate(kind, opts) {

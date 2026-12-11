@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+- Melodien & Jingles: Noten über die Tastatur eingeben wie auf einem Klavier (untere Buchstabenreihe = eine Oktave, Reihe darüber = die nächste, Zahlen = Halbtöne). Jede Note wird kurz angespielt und springt einen Schritt weiter, am Ende kommt automatisch ein neuer Schritt dazu
+- Taste 1 = Pause, + / − = Oktave (Anzeige über der Tabelle)
+- Klaviatur unter der Tonhöhe: Note direkt anklicken statt am Regler zu suchen, ‹ › wechselt die Oktave, die aktuelle Note leuchtet in der Kanalfarbe
+- Knopf „Für alle Schritte“ bei der Dauer – gleichmäßiges Tempo für Melodien
+- Generator: neue Jingles „Geschafft“ und „Game Over“
+- Bis zu 128 Schritte pro Effekt (vorher 64)
+- Anleitung: neues Kapitel „Melodien & Jingles“, Tastenkürzel ergänzt
+
 ## 0.5.4
 - Namensfeld oben genauso breit wie die Effekte-Liste, „Abspielen“ beginnt genau über den Schritten – alles schön in einer Flucht
 - Kanal-Oszilloskope: K1–K4 stehen jetzt links neben dem Kästchen statt in der Welle, die Welle hat oben und unten etwas Luft

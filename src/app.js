@@ -12,12 +12,12 @@
   const KEY_PROJECT = 'fxbro.project';
   const KEY_PREFS = 'fxbro.prefs';
   const SR = 44100;
-  const APP_VERSION = '0.5.4'; // muss zu package.json passen (prüft npm test)
+  const APP_VERSION = '0.6.0'; // muss zu package.json passen (prüft npm test)
 
   // ---------- Zustand ----------
   const hadStoredState = !!(readJson(KEY_PREFS) || readJson(KEY_PROJECT) || readJson(KEY_EFFECT)); // schon mal benutzt?
   const prefs = Object.assign(
-    { lang: 'de', theme: 'dark', gbs: false, loop: false, vol: 70, autoUpdate: true },
+    { lang: 'de', theme: 'dark', gbs: false, loop: false, vol: 70, autoUpdate: true, octave: 5 },
     readJson(KEY_PREFS) || {}
   );
   const stored = loadStored();
@@ -141,6 +141,7 @@
     if (window.native && window.native.setLanguage) window.native.setLanguage(prefs.lang);
     fillExamples();
     fillGenerator();
+    updateOctInfo();
     updatePlayButton();
     updateTitle();
   }
@@ -257,6 +258,48 @@
     return row;
   }
 
+  /** Kleine Klaviatur unter der Tonhöhe: eine Oktave zum Anklicken, ‹ › blättert, die aktuelle Note ist markiert. */
+  const pianoView = { key: '', oct: 5 };
+  function pianoKeys(cell, c) {
+    const key = `${cur}:${sel.step}:${c}`;
+    if (pianoView.key !== key) { pianoView.key = key; pianoView.oct = Math.floor(cell.note / 12) - 1; }
+    const box = el('div', 'piano');
+    const nav = el('div', 'piano-nav');
+    const prev = el('button', 'btn small icon', '‹'), next = el('button', 'btn small icon', '›');
+    const lbl = el('span', 'piano-oct', escapeHtml(t('octave')(pianoView.oct)));
+    prev.title = t('pianoPrev'); next.title = t('pianoNext');
+    prev.disabled = pianoView.oct <= 1; next.disabled = pianoView.oct >= 7;
+    const redraw = () => { const n = pianoKeys(cell, c); box.replaceWith(n); };
+    prev.addEventListener('click', () => { pianoView.oct--; redraw(); });
+    next.addEventListener('click', () => { pianoView.oct++; redraw(); });
+    nav.append(prev, lbl, next);
+    const keys = el('div', 'piano-keys');
+    const base = (pianoView.oct + 1) * 12;
+    const WHITE = [0, 2, 4, 5, 7, 9, 11, 12], BLACK = [[1, 1], [3, 2], [6, 4], [8, 5], [10, 6]];
+    const names = t('noteNames');
+    const mk = (semi, cls, pos) => {
+      const n = base + semi;
+      const b = el('button', 'pk ' + cls + (n === cell.note ? ' on' : ''));
+      b.style.setProperty('--i', pos);
+      b.title = noteName(n);
+      if (cls === 'w') b.textContent = semi % 12 === 0 ? noteName(n) : names[semi % 12];
+      b.disabled = n < 24 || n > 108;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => {
+        checkpoint();
+        cell.note = n;
+        if (cell.mode === 'hold' || cell.mode === 'off') cell.mode = 'play';
+        changed();
+        previewNote(sel.step, c);
+      });
+      keys.appendChild(b);
+    };
+    WHITE.forEach((semi, i) => mk(semi, 'w', i));
+    BLACK.forEach(([semi, after]) => mk(semi, 'b', after));
+    box.append(nav, keys);
+    return box;
+  }
+
   function section(title) {
     const s = el('div', 'section');
     if (title) s.appendChild(el('h3', '', escapeHtml(title)));
@@ -310,6 +353,17 @@
       if (inp) inp.value = v;
       updateStepInfo();
     }));
+    if (effect.steps.length > 1) {
+      const all = el('button', 'btn small dur-all', escapeHtml(t('durAll')));
+      all.title = t('durAllTitle');
+      all.addEventListener('click', () => {
+        checkpoint();
+        for (const s2 of effect.steps) s2.frames = st.frames;
+        touched(); renderGrid(); markSelection(); scheduleRender();
+        toast(t('durAllDone')(st.frames));
+      });
+      sd.appendChild(all);
+    }
     box.appendChild(sd);
 
     // Aktion
@@ -329,7 +383,12 @@
         const reg = E.regForNote(kind, cell.note, cell.fine);
         hzHelp.textContent = `${fmtHz(E.hzForReg(kind, reg))} · Reg ${reg}`;
       };
-      sp.appendChild(slider(t('note'), 24, 108, cell.note, (v) => noteName(v), (v) => { cell.note = v; showHz(); }));
+      sp.appendChild(slider(t('note'), 24, 108, cell.note, (v) => noteName(v), (v) => {
+        cell.note = v; showHz();
+        const pn = sp.querySelector('.piano'); // Klaviatur läuft mit
+        if (pn) { pianoView.key = ''; pn.replaceWith(pianoKeys(cell, c)); }
+      }));
+      sp.appendChild(pianoKeys(cell, c));
       sp.appendChild(slider(t('fine'), -64, 64, cell.fine, (v) => (v > 0 ? '+' + v : String(v)), (v) => { cell.fine = v; showHz(); }));
       showHz();
       sp.appendChild(hzHelp);
@@ -444,6 +503,74 @@
   function getRendered() {
     if (!rendered) rendered = E.render(effect, { sampleRate: SR, mask: mask(), channels: true });
     return rendered;
+  }
+
+  // ---------- Noten über die Tastatur (für Melodien und Jingles) ----------
+  // Nach Tastenposition (e.code), damit es mit deutscher und englischer Tastatur gleich liegt:
+  // untere Buchstabenreihe = eine Oktave, Reihe darüber = die nächste, Zahlen = schwarze Tasten.
+  const NOTE_KEYS = {
+    KeyZ: 0, KeyS: 1, KeyX: 2, KeyD: 3, KeyC: 4, KeyV: 5, KeyG: 6, KeyB: 7, KeyH: 8, KeyN: 9, KeyJ: 10, KeyM: 11, Comma: 12,
+    KeyQ: 12, Digit2: 13, KeyW: 14, Digit3: 15, KeyE: 16, KeyR: 17, Digit5: 18, KeyT: 19, Digit6: 20, KeyY: 21, Digit7: 22, KeyU: 23, KeyI: 24,
+  };
+  const OCT_MIN = 2, OCT_MAX = 7;
+  function updateOctInfo() {
+    const o = $('#octInfo');
+    if (o) { o.textContent = t('octave')(prefs.octave); o.title = t('octaveTitle'); }
+  }
+  function setOctave(o) {
+    prefs.octave = clamp(o, OCT_MIN, OCT_MAX);
+    savePrefs();
+    updateOctInfo();
+    toast(t('octave')(prefs.octave));
+  }
+  /** Note in den gewählten Kanal: anschlagen, kurz anspielen, einen Schritt weiter (am Ende neuer Schritt). */
+  function enterNote(semi) {
+    const c = sel.ch, kind = E.KINDS[c];
+    if (kind === 'noise') { toast(t('noNoteNoise')); return; }
+    if (isMuted(c)) { toast(t('gbsMuted')); return; }
+    checkpoint();
+    const cell = effect.steps[sel.step].ch[c];
+    cell.mode = 'play';
+    cell.note = clamp((prefs.octave + 1) * 12 + semi, 24, 108);
+    if (kind === 'pulse' && !cell.vol) cell.vol = 15;
+    if (kind === 'wave' && !cell.level) cell.level = 1;
+    changed();
+    previewNote(sel.step, c);
+    advance();
+  }
+  /** Pause: Kanal aus, einen Schritt weiter. */
+  function enterRest() {
+    checkpoint();
+    effect.steps[sel.step].ch[sel.ch].mode = 'off';
+    changed();
+    advance();
+  }
+  function advance() {
+    if (sel.step < effect.steps.length - 1) { select(sel.step + 1, sel.ch); return; }
+    if (effect.steps.length >= E.MAX_STEPS) { toast(t('stepsLeft')); return; }
+    const st = E.defaultStep();
+    st.frames = effect.steps[sel.step].frames;
+    effect.steps.push(st);
+    sel.step++;
+    structural();
+  }
+  /** Spielt nur diese eine Note kurz an (ohne die übrigen Kanäle), damit man beim Tippen hört, was man eingibt. */
+  let noteSrc = null;
+  function previewNote(step, c) {
+    const st = JSON.parse(JSON.stringify(effect.steps[step]));
+    for (let k = 0; k < 4; k++) if (k !== c) st.ch[k] = E.defaultCell(k);
+    st.frames = clamp(st.frames, 10, 30);
+    const r = E.render({ name: '', wave: effect.wave, steps: [st] }, { sampleRate: SR, mask: mask() });
+    if (playing) stop();
+    ensureAudio();
+    if (noteSrc) { try { noteSrc.stop(); } catch (e) { /* schon aus */ } }
+    const buf = actx.createBuffer(2, r.left.length, r.sampleRate);
+    buf.copyToChannel(r.left, 0);
+    buf.copyToChannel(r.right, 1);
+    noteSrc = actx.createBufferSource();
+    noteSrc.buffer = buf;
+    noteSrc.connect(gain);
+    noteSrc.start();
   }
 
   // ---------- Schritte bearbeiten ----------
@@ -1148,6 +1275,10 @@
     else if (e.key === 'Insert') addStep();
     else if (ctrl && (e.key === 'd' || e.key === 'D')) dupStep();
     else if (e.key === 'Enter') { checkpoint(); const c = effect.steps[sel.step].ch[sel.ch]; c.mode = c.mode === 'play' ? 'hold' : 'play'; changed(); preview(); }
+    else if (!ctrl && !e.altKey && e.code in NOTE_KEYS) { if (!e.repeat) enterNote(NOTE_KEYS[e.code]); }
+    else if (!ctrl && !e.altKey && e.code === 'Digit1') { if (!e.repeat) enterRest(); }
+    else if (!ctrl && !e.altKey && (e.key === '+' || e.code === 'NumpadAdd')) setOctave(prefs.octave + 1);
+    else if (!ctrl && !e.altKey && (e.key === '-' || e.code === 'NumpadSubtract')) setOctave(prefs.octave - 1);
     else handled = false;
     if (handled) { e.preventDefault(); if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); }
   });

@@ -19,7 +19,7 @@
   const CPU_HZ = 4194304;
   const FRAME_HZ = CPU_HZ / 70224; // ≈ 59,7275 Bilder pro Sekunde
   const OVERSAMPLE = 8;
-  const MAX_STEPS = 64;
+  const MAX_STEPS = 128; // seit 0.6.0 (vorher 64) – Platz für Melodien und Jingles
   const MAX_FRAMES = 255;
 
   // Pulsbreiten 12,5 % / 25 % / 50 % / 75 %

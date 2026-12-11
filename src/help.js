@@ -5,6 +5,17 @@
   'use strict';
 
   const WHATS_NEW = [
+    { v: '0.6.0', de: 'Melodien & Jingles', en: 'Melodies & jingles',
+      itemsDe: ['<b>Noten über die Tastatur</b> eingeben wie auf einem Klavier – jede Note springt einen Schritt weiter, am Ende kommt ein neuer Schritt dazu',
+        '<b>Klaviatur</b> unter der Tonhöhe: Note einfach anklicken statt am Regler zu suchen',
+        '<b>1</b> = Pause, <b>+ / −</b> = Oktave, <b>„Für alle Schritte“</b> gibt der Melodie ein gleichmäßiges Tempo',
+        'Neu im Generator: die Jingles <b>Geschafft</b> und <b>Game Over</b>',
+        'Bis zu <b>128 Schritte</b> pro Effekt (vorher 64) – mehr dazu unter Hilfe → Anleitung → Melodien & Jingles'],
+      itemsEn: ['<b>Enter notes with the keyboard</b> like on a piano – each note moves one step on, at the end a new step is added',
+        '<b>Piano</b> under the pitch: just click a note instead of hunting with the slider',
+        '<b>1</b> = rest, <b>+ / −</b> = octave, <b>“For all steps”</b> gives the melody an even tempo',
+        'New in the generator: the jingles <b>Victory</b> and <b>Game over</b>',
+        'Up to <b>128 steps</b> per effect (was 64) – more under Help → Guide → Melodies & jingles'] },
     { v: '0.5.4', de: 'Übersicht in Kanalfarben', en: 'Overview in channel colours',
       itemsDe: ['Die <b>Übersicht</b> unten zeigt jetzt die Lautstärke jedes Kanals in seiner Farbe – man sieht, wann welcher Kanal spielt und wie er ausklingt',
         'K1–K4 stehen neben den kleinen Oszilloskopen statt in der Welle',
@@ -51,6 +62,10 @@
     ['Strg+N / Strg+O', 'Ctrl+N / Ctrl+O', 'Neues Projekt / Projekt öffnen', 'New project / open project'],
     ['Strg+S / Strg+Umschalt+S', 'Ctrl+S / Ctrl+Shift+S', 'Speichern / Speichern unter', 'Save / save as'],
     ['Esc', 'Esc', 'Eingabefeld oder Menü verlassen', 'Leave an input field or menu'],
+    ['Y X C V B N M (S D G H J)', 'Z X C V B N M (S D G H J)', 'Noten eingeben – untere Oktave', 'Enter notes – lower octave'],
+    ['Q W E R T Z U I (2 3 5 6 7)', 'Q W E R T Y U I (2 3 5 6 7)', 'Noten eingeben – obere Oktave', 'Enter notes – upper octave'],
+    ['1', '1', 'Pause (Kanal aus)', 'Rest (channel off)'],
+    ['+ / −', '+ / −', 'Oktave höher / tiefer', 'Octave up / down'],
     ['F1', 'F1', 'Diese Liste', 'This list'],
   ];
 
@@ -94,7 +109,7 @@
         <h4>Dauer</h4>
         <ul><li>Jeder Schritt dauert eine bestimmte Zahl <b>Frames</b>. Ein Frame ist 1/60 Sekunde (rund 17 ms) – genau der Takt des Game Boy</li>
           <li>Die Dauer stellst du rechts unter „Dauer“ ein (z. B. 4 F = 67 ms), in der Tabelle steht sie in der Spalte „Frames“</li>
-          <li>Bis zu <b>64 Schritte</b> pro Effekt</li></ul>
+          <li>Bis zu <b>128 Schritte</b> pro Effekt</li></ul>
         <h4>Was ein Kanal in einem Schritt tut</h4>
         <ul><li><b>Weiter</b> (Punkt ·): der Kanal macht einfach weiter wie im Schritt davor</li>
           <li><b>Anschlagen:</b> der Kanal startet neu mit diesen Einstellungen – wie eine neu gedrückte Taste</li>
@@ -108,7 +123,7 @@
         <h4>Duration</h4>
         <ul><li>Each step lasts a number of <b>frames</b>. One frame is 1/60 second (about 17 ms) – exactly the Game Boy's beat</li>
           <li>Set it on the right under “Duration” (e.g. 4 F = 67 ms); the table shows it in the “Frames” column</li>
-          <li>Up to <b>64 steps</b> per effect</li></ul>
+          <li>Up to <b>128 steps</b> per effect</li></ul>
         <h4>What a channel does in a step</h4>
         <ul><li><b>Continue</b> (dot ·): the channel simply carries on as in the step before</li>
           <li><b>Trigger:</b> the channel starts again with these settings – like pressing a key again</li>
@@ -119,6 +134,52 @@
           <li>Above the table: <b>+ Step</b>, <b>Duplicate</b>, <b>Delete</b> and ↑ ↓ to move</li>
           <li>Click the overview at the bottom to jump to that step</li></ul>` },
 
+    { id: 'melody', de: 'Melodien & Jingles', en: 'Melodies & jingles',
+      deBody: `<p class="gd-lead">Kurze Melodien – „Level geschafft“, „Game Over“, eine Fanfare – tippst du einfach wie auf einem Klavier ein.</p>
+        <div class="gd-steps">
+          <div><b>1</b><p>Ersten Schritt anklicken und den Kanal wählen: <b>K2</b> für die Melodie (K1 und K3 gehen auch).</p></div>
+          <div><b>2</b><p>Noten mit den <b>Buchstabentasten</b> tippen. Jede Note springt einen Schritt weiter – am Ende kommt von selbst ein neuer dazu.</p></div>
+          <div><b>3</b><p>Tempo einstellen: rechts die <b>Dauer</b> wählen und <b>„Für alle Schritte“</b> klicken. Mit der Leertaste anhören.</p></div>
+        </div>
+        <h4>Die Tasten</h4>
+        <div class="gd-piano">
+          <div><span class="gd-k">Q</span><span class="gd-k">W</span><span class="gd-k">E</span><span class="gd-k">R</span><span class="gd-k">T</span><span class="gd-k">Z</span><span class="gd-k">U</span><span class="gd-k">I</span><em>obere Oktave: C D E F G A H C</em></div>
+          <div><span class="gd-k">Y</span><span class="gd-k">X</span><span class="gd-k">C</span><span class="gd-k">V</span><span class="gd-k">B</span><span class="gd-k">N</span><span class="gd-k">M</span><span class="gd-k">,</span><em>untere Oktave: C D E F G A H C</em></div>
+        </div>
+        <ul><li>Halbtöne (die schwarzen Klaviertasten) liegen eine Reihe darüber: <b>S D</b> · <b>G H J</b> unten, <b>2 3</b> · <b>5 6 7</b> oben</li>
+          <li><b>1</b> setzt eine <b>Pause</b> (Kanal aus) und geht weiter</li>
+          <li><b>+</b> und <b>−</b> stellen die <b>Oktave</b> ein – sie steht über der Tabelle</li>
+          <li>Jede Taste spielt die Note kurz an, damit du hörst, was du tippst. <b>Strg+Z</b> nimmt eine falsche Note zurück</li>
+          <li>Lieber mit der Maus? Rechts unter <b>Tonhöhe</b> liegt eine kleine <b>Klaviatur</b>: Taste anklicken, ‹ › wechselt die Oktave</li>
+          <li>Rauschen (K4) hat keine Noten – dort klickst du wie gewohnt</li></ul>
+        <h4>Tipps</h4>
+        <ul><li>Eine Note länger halten: einfach den nächsten Schritt leer lassen (Pfeil ↓) – der Kanal klingt weiter</li>
+          <li>Zweite Stimme: nach der Melodie zurück nach oben, K1 wählen und eine Begleitung dazutippen</li>
+          <li>Schneller Einstieg: im Generator <b>Geschafft</b> oder <b>Game Over</b> klicken und abwandeln</li>
+          <li>Bis zu <b>128 Schritte</b> – genug für kurze Jingles, nicht für ganze Lieder. Hintergrundmusik für GB Studio machst du dort im Musik-Editor</li></ul>`,
+      enBody: `<p class="gd-lead">Short melodies – “level complete”, “game over”, a fanfare – you simply type in like on a piano.</p>
+        <div class="gd-steps">
+          <div><b>1</b><p>Click the first step and pick the channel: <b>C2</b> for the melody (C1 and C3 work too).</p></div>
+          <div><b>2</b><p>Type notes with the <b>letter keys</b>. Each note moves one step on – at the end a new step is added by itself.</p></div>
+          <div><b>3</b><p>Set the tempo: choose the <b>duration</b> on the right and click <b>“For all steps”</b>. Listen with Space.</p></div>
+        </div>
+        <h4>The keys</h4>
+        <div class="gd-piano">
+          <div><span class="gd-k">Q</span><span class="gd-k">W</span><span class="gd-k">E</span><span class="gd-k">R</span><span class="gd-k">T</span><span class="gd-k">Y</span><span class="gd-k">U</span><span class="gd-k">I</span><em>upper octave: C D E F G A B C</em></div>
+          <div><span class="gd-k">Z</span><span class="gd-k">X</span><span class="gd-k">C</span><span class="gd-k">V</span><span class="gd-k">B</span><span class="gd-k">N</span><span class="gd-k">M</span><span class="gd-k">,</span><em>lower octave: C D E F G A B C</em></div>
+        </div>
+        <ul><li>Sharps (the black piano keys) are one row above: <b>S D</b> · <b>G H J</b> below, <b>2 3</b> · <b>5 6 7</b> above</li>
+          <li><b>1</b> sets a <b>rest</b> (channel off) and moves on</li>
+          <li><b>+</b> and <b>−</b> set the <b>octave</b> – it is shown above the table</li>
+          <li>Every key plays the note briefly so you hear what you type. <b>Ctrl+Z</b> takes back a wrong note</li>
+          <li>Prefer the mouse? On the right under <b>Pitch</b> there is a small <b>piano</b>: click a key, ‹ › changes the octave</li>
+          <li>Noise (C4) has no notes – click there as usual</li></ul>
+        <h4>Tips</h4>
+        <ul><li>Hold a note longer: just leave the next step empty (arrow ↓) – the channel keeps sounding</li>
+          <li>Second voice: after the melody go back up, pick C1 and type an accompaniment</li>
+          <li>Quick start: click <b>Victory</b> or <b>Game over</b> in the generator and change it</li>
+          <li>Up to <b>128 steps</b> – enough for short jingles, not for whole songs. Make background music for GB Studio in its music editor</li></ul>` },
+
     { id: 'channels', de: 'Die 4 Kanäle', en: 'The 4 channels',
       deBody: `<p class="gd-lead">FX Bro baut den Soundchip des Game Boy nach. Er hat vier Stimmen, die gleichzeitig klingen können.</p>
         <div class="gd-cards">
@@ -128,7 +189,7 @@
           <div class="gd-card"><b><span class="dot c4"></span>K4 · Rauschen</b><p>Zischen und Krachen – für Explosionen, Treffer, Schritte und Schüsse. „Metallisch“ klingt heller und klirrender.</p></div>
         </div>
         <h4>Einstellungen</h4>
-        <ul><li><b>Tonhöhe</b> und <b>Feinstimmung</b> (Notenname und Hz stehen dabei)</li>
+        <ul><li><b>Tonhöhe</b> per Regler oder Klaviatur, dazu <b>Feinstimmung</b> (Notenname und Hz stehen dabei)</li>
           <li><b>Pulsbreite</b> (K1/K2): 12,5 % klingt dünn, 50 % voll und hohl</li>
           <li><b>Lautstärke</b> und <b>Hüllkurve</b>: der Ton wird von selbst leiser oder lauter, „Tempo“ bestimmt wie schnell</li>
           <li><b>Panorama:</b> links, Mitte oder rechts</li>
@@ -142,7 +203,7 @@
           <div class="gd-card"><b><span class="dot c4"></span>C4 · Noise</b><p>Hissing and crashing – for explosions, hits, footsteps and shots. “Metallic” sounds brighter and more clanky.</p></div>
         </div>
         <h4>Settings</h4>
-        <ul><li><b>Pitch</b> and <b>fine tune</b> (note name and Hz are shown)</li>
+        <ul><li><b>Pitch</b> with the slider or the piano, plus <b>fine tune</b> (note name and Hz are shown)</li>
           <li><b>Pulse width</b> (C1/C2): 12.5 % sounds thin, 50 % full and hollow</li>
           <li><b>Volume</b> and <b>envelope</b>: the tone gets quieter or louder by itself, “speed” sets how fast</li>
           <li><b>Panning:</b> left, centre or right</li>
@@ -152,7 +213,7 @@
     { id: 'gen', de: 'Generator & Beispiele', en: 'Generator & examples',
       deBody: `<p class="gd-lead">Kein Plan, wo du anfangen sollst? Lass FX Bro einen Effekt vorschlagen und pass ihn dann an.</p>
         <h4>Generator</h4>
-        <ul><li>Links unten: <b>Münze, Sprung, Laser, Explosion, Treffer, Power-up, Blip</b> oder <b>Zufall</b></li>
+        <ul><li>Links unten: <b>Münze, Sprung, Laser, Explosion, Treffer, Power-up, Blip</b>, die Jingles <b>Geschafft</b> und <b>Game Over</b> oder <b>Zufall</b></li>
           <li>Jeder Klick baut einen neuen, zufälligen Effekt dieser Art – einfach so lange klicken, bis einer passt</li>
           <li>Er ersetzt den aktuellen Effekt. Gefiel der vorige besser: <b>Strg+Z</b></li></ul>
         <h4>Variieren</h4>
@@ -161,7 +222,7 @@
         <ul><li>Unter „Beispiel laden …“ liegen fertige Effekte zum Anhören und Lernen. Schau dir an, wie sie gebaut sind, und ändere sie nach Lust und Laune</li></ul>`,
       enBody: `<p class="gd-lead">No idea where to start? Let FX Bro suggest an effect and then adjust it.</p>
         <h4>Generator</h4>
-        <ul><li>Bottom left: <b>Coin, Jump, Laser, Explosion, Hit, Power-up, Blip</b> or <b>Random</b></li>
+        <ul><li>Bottom left: <b>Coin, Jump, Laser, Explosion, Hit, Power-up, Blip</b>, the jingles <b>Victory</b> and <b>Game over</b> or <b>Random</b></li>
           <li>Every click builds a new random effect of that kind – just keep clicking until one fits</li>
           <li>It replaces the current effect. Liked the previous one better? <b>Ctrl+Z</b></li></ul>
         <h4>Mutate</h4>
