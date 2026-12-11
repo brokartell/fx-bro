@@ -62,6 +62,10 @@
       <div class="mb-menu" data-menu="help">
         <button class="mb-btn" data-i18n="mHelp">Hilfe</button>
         <div class="mb-list">
+          <button data-cmd="guide"><span data-i18n="mGuide">Anleitung</span></button>
+          <button data-cmd="shortcuts"><span data-i18n="mShortcuts">Tastenkürzel</span><kbd>F1</kbd></button>
+          <button data-cmd="whats-new"><span data-i18n="mWhatsNew">Was ist neu?</span></button>
+          <hr>
           <button data-cmd="update-check" class="desktop-only"><span data-i18n="mUpdCheck">Nach Updates suchen …</span></button>
           <button data-cmd="auto-update" class="desktop-only"><span data-i18n="mUpdAuto">Automatisch nach Updates suchen</span></button>
           <hr class="desktop-only">
@@ -240,6 +244,7 @@
   <script src="project.js"></script>
   <script src="generator.js"></script>
   <script src="i18n.js"></script>
+  <script src="help.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -12,8 +12,10 @@
   const KEY_PROJECT = 'fxbro.project';
   const KEY_PREFS = 'fxbro.prefs';
   const SR = 44100;
+  const APP_VERSION = '0.5.3'; // muss zu package.json passen (prüft npm test)
 
   // ---------- Zustand ----------
+  const hadStoredState = !!(readJson(KEY_PREFS) || readJson(KEY_PROJECT) || readJson(KEY_EFFECT)); // schon mal benutzt?
   const prefs = Object.assign(
     { lang: 'de', theme: 'dark', gbs: false, loop: false, vol: 70, autoUpdate: true },
     readJson(KEY_PREFS) || {}
@@ -1086,7 +1088,9 @@
   document.addEventListener('keydown', (e) => {
     if (!$('#confirm').hidden) return;
     if (!$('#about').hidden) { if (e.key === 'Escape') closeAbout(); return; }
+    if (document.querySelector('.modal.dlg')) return; // Hilfe-Fenster kümmern sich selbst um Esc
     if (document.querySelector('.mb-menu.open')) { if (e.key === 'Escape') { closeMenus(); e.preventDefault(); return; } }
+    if (e.key === 'F1') { e.preventDefault(); closeMenus(); showShortcuts(); return; }
     const tag = e.target.tagName;
     const typing = tag === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number');
     const ctrl = e.ctrlKey || e.metaKey;
@@ -1156,6 +1160,7 @@
     play: togglePlay, loop: toggleLoop, mutate: mutateEffect, gbs: () => setGbs(!prefs.gbs),
     theme: toggleTheme, 'lang-de': () => setLang('de'), 'lang-en': () => setLang('en'),
     'update-check': () => checkForUpdates(true), 'auto-update': () => setAutoUpdate(!prefs.autoUpdate),
+    guide: () => showGuide(), shortcuts: showShortcuts, 'whats-new': () => whatsNewDialog(H.WHATS_NEW.slice(0, 3), false),
     about: openAbout,
   };
   function closeMenus() { document.querySelectorAll('.mb-menu.open').forEach((m) => m.classList.remove('open')); }
@@ -1194,6 +1199,100 @@
   document.addEventListener('mousedown', (e) => { if (!e.target.closest('.mb-menu')) closeMenus(); });
   window.addEventListener('blur', closeMenus);
   if (!(native && native.checkForUpdates)) document.querySelectorAll('.desktop-only').forEach((el) => { el.hidden = true; });
+
+  // ---------- Hilfe: Anleitung, Tastenkürzel, Was ist neu? (wie bei Pixel Bro; Texte in help.js) ----------
+  const H = window.FXHelp;
+  const isEn = () => prefs.lang === 'en';
+  const verNum = (v) => String(v || '0').split('.').reduce((a, n) => a * 1000 + (parseInt(n, 10) || 0), 0);
+  /** Einfaches Fenster mit Titel, Inhalt und OK-Knopf. Esc, OK oder Klick daneben schließt es. */
+  function openModal({ title, body, size, okLabel }) {
+    document.querySelectorAll('.modal.dlg').forEach((m) => m.remove());
+    const wrap = document.createElement('div');
+    wrap.className = 'modal dlg';
+    wrap.innerHTML = `<div class="modal-box dlg-box ${size || ''}" role="dialog" aria-modal="true">
+      <h2 class="dlg-title"></h2><div class="dlg-body"></div>
+      <div class="modal-buttons"><button class="btn primary dlg-ok"></button></div></div>`;
+    wrap.querySelector('.dlg-title').textContent = title;
+    wrap.querySelector('.dlg-body').appendChild(body);
+    wrap.querySelector('.dlg-ok').textContent = okLabel || 'OK';
+    const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    wrap.addEventListener('mousedown', (e) => { if (e.target === wrap) close(); });
+    wrap.querySelector('.dlg-ok').addEventListener('click', close);
+    document.body.appendChild(wrap);
+    wrap.querySelector('.dlg-ok').focus();
+    return wrap;
+  }
+  function html(str) { const d = document.createElement('div'); d.innerHTML = str; return d.firstElementChild; }
+
+  function showGuide(startId) {
+    const en = isEn();
+    const body = html(`<div class="gd"><nav class="gd-nav"></nav><div class="gd-page"></div></div>`);
+    const nav = body.querySelector('.gd-nav'), page = body.querySelector('.gd-page');
+    const show = (ch) => {
+      nav.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.id === ch.id));
+      page.innerHTML = `<h3>${ch.star ? '<span class="gd-star">★</span>' : ''}${en ? ch.en : ch.de}</h3>${en ? ch.enBody : ch.deBody}`;
+      page.scrollTop = 0;
+    };
+    H.GUIDE.forEach((ch) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.id = ch.id;
+      b.innerHTML = `${ch.star ? '<span class="gd-star">★</span>' : ''}${en ? ch.en : ch.de}`;
+      b.addEventListener('click', () => show(ch));
+      nav.appendChild(b);
+    });
+    show(H.GUIDE.find((c) => c.id === startId) || H.GUIDE[0]);
+    openModal({ title: en ? 'FX Bro – Guide' : 'FX Bro – Anleitung', body, size: 'xl' });
+  }
+
+  function showShortcuts() {
+    const en = isEn();
+    const rows = H.SHORTCUTS.map((r) => `<tr><td><kbd>${en ? r[1] : r[0]}</kbd></td><td>${en ? r[3] : r[2]}</td></tr>`).join('');
+    const body = html(`<div class="sc"><table class="sc-table">${rows}</table>
+      <p class="sc-foot">${en ? 'More help: Help → Guide' : 'Mehr Hilfe: Hilfe → Anleitung'}</p></div>`);
+    openModal({ title: en ? 'Keyboard shortcuts' : 'Tastenkürzel', body, size: 'md' });
+  }
+
+  const WN_MAX = 6;
+  function whatsNewDialog(entries, afterUpdate) {
+    if (!entries.length) return;
+    const en = isEn();
+    // Kleines Update ohne eigenen Eintrag: oben ein Standard-Eintrag, damit nie eine ältere Nummer ganz oben steht
+    if (verNum(APP_VERSION) > verNum(H.WHATS_NEW[0].v)) {
+      entries = [{ v: APP_VERSION, de: 'Feinschliff & Fehlerbehebungen', en: 'Polish & bug fixes',
+        itemsDe: ['Kleine Verbesserungen und Fehlerbehebungen – Details im Changelog auf der FX-Bro-Seite'],
+        itemsEn: ['Small improvements and bug fixes – details in the changelog on the FX Bro page'] }, ...entries];
+    }
+    const more = Math.max(0, entries.length - WN_MAX);
+    entries = entries.slice(0, WN_MAX);
+    const body = html(`<div class="wn">
+      ${afterUpdate ? `<p class="wn-lead">${en ? `FX Bro has been updated to <b>${APP_VERSION}</b>. Here's what's new:` : `FX Bro wurde auf <b>${APP_VERSION}</b> aktualisiert. Das ist neu:`}</p>` : ''}
+      <div class="wn-list">${entries.map((e) => `<section class="wn-entry"><h4><span class="wn-v">${e.v}</span>${en ? e.en : e.de}</h4>
+        <ul>${(en ? e.itemsEn : e.itemsDe).map((i) => `<li>${i}</li>`).join('')}</ul></section>`).join('')}
+        ${more ? `<p class="wn-more">${en ? `… and ${more} more update(s) – see the FX Bro page` : `… und ${more} weitere Update(s) – siehe FX-Bro-Seite`}</p>` : ''}</div>
+      <p class="wn-foot"><a href="https://bro-kartell.com/fx-bro.html" target="_blank" rel="noopener">${en ? 'All changes on the FX Bro page' : 'Alle Änderungen auf der FX-Bro-Seite'}</a>
+        · ${en ? "Open again any time: Help → What's new?" : 'Jederzeit wieder: Hilfe → Was ist neu?'}</p>
+    </div>`);
+    openModal({ title: en ? "What's new in FX Bro" : 'Was ist neu in FX Bro', body, size: 'md', okLabel: en ? 'Got it' : 'Alles klar' });
+  }
+  /** Beim Start: nach einem Update einmal die Neuerungen zeigen (Neuinstallation: nichts). */
+  function checkWhatsNew() {
+    const seen = prefs.seenVersion;
+    if (verNum(seen) >= verNum(APP_VERSION)) return;
+    let entries;
+    if (!seen) entries = hadStoredState ? H.WHATS_NEW.slice(0, 1) : []; // Update von einer Version ohne diese Funktion
+    else entries = H.WHATS_NEW.filter((e) => verNum(e.v) > verNum(seen) && verNum(e.v) <= verNum(APP_VERSION));
+    prefs.seenVersion = APP_VERSION;
+    savePrefs();
+    if (!entries.length) return;
+    const show = (tries = 0) => {
+      const busy = !$('#confirm').hidden || !$('#about').hidden || document.querySelector('.modal.dlg');
+      if (busy && tries < 20) return setTimeout(() => show(tries + 1), 1000);
+      whatsNewDialog(entries, true);
+    };
+    setTimeout(show, 900);
+  }
 
   // ---------- Updates ----------
   const banner = $('#updateBanner');
@@ -1287,10 +1386,11 @@
   renderGrid();
   renderInspector();
   requestAnimationFrame(() => { markSelection(); });
+  checkWhatsNew();
 
   // Für Tests im Browser
   window.FXBro = {
     get effect() { return effect; }, get project() { return project; }, get dirty() { return dirty; },
-    select, selectEffect, play, stop, loadEffect, getRendered, undo, redo, openData,
+    select, selectEffect, play, stop, loadEffect, getRendered, undo, redo, openData, showGuide, showShortcuts, version: APP_VERSION,
   };
 })();
