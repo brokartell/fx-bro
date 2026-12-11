@@ -5,6 +5,13 @@
   'use strict';
 
   const WHATS_NEW = [
+    { v: '0.5.4', de: 'Übersicht in Kanalfarben', en: 'Overview in channel colours',
+      itemsDe: ['Die <b>Übersicht</b> unten zeigt jetzt die Lautstärke jedes Kanals in seiner Farbe – man sieht, wann welcher Kanal spielt und wie er ausklingt',
+        'K1–K4 stehen neben den kleinen Oszilloskopen statt in der Welle',
+        'Namensfeld oben so breit wie die Effekte-Liste, Hilfe-Fenster ohne waagerechten Schieberegler'],
+      itemsEn: ['The <b>overview</b> at the bottom now shows each channel\'s volume in its colour – you can see when each channel plays and how it fades',
+        'C1–C4 are now next to the small oscilloscopes instead of on the wave',
+        'Name field at the top as wide as the effect list, help windows without a horizontal scrollbar'] },
     { v: '0.5.3', de: 'Hilfe mit Anleitung', en: 'Help with a guide',
       itemsDe: ['<b>Hilfe → Anleitung</b> erklärt FX Bro Schritt für Schritt – von den Schritten und Kanälen bis zum Export für GB Studio',
         '<b>Hilfe → Tastenkürzel</b> (F1) zeigt alle Tasten auf einen Blick',
@@ -60,7 +67,7 @@
           <li><b>Links:</b> alle Effekte des Projekts, darunter Generator, „Variieren“ und Beispiele</li>
           <li><b>Mitte:</b> die <b>Schritte</b> – eine Zeile pro Schritt, eine Spalte pro Kanal</li>
           <li><b>Rechts:</b> die Einstellungen des gewählten Feldes (Tonhöhe, Lautstärke, Hüllkurve …)</li>
-          <li><b>Unten:</b> die Übersicht des ganzen Effekts mit Abspielposition und ein Oszilloskop pro Kanal</li></ul>
+          <li><b>Unten:</b> die Übersicht des ganzen Effekts – die Lautstärke jedes Kanals in seiner Farbe, mit Abspielposition – und daneben ein Oszilloskop pro Kanal</li></ul>
         <h4>Gut zu wissen</h4>
         <ul><li>Alles lässt sich mit <b>Strg+Z</b> rückgängig machen</li>
           <li>Deine Arbeit wird automatisch gesichert – auch ohne Speichern ist sie beim nächsten Start wieder da</li>
@@ -76,7 +83,7 @@
           <li><b>Left:</b> all effects of the project, below them the generator, “Mutate” and examples</li>
           <li><b>Centre:</b> the <b>steps</b> – one row per step, one column per channel</li>
           <li><b>Right:</b> the settings of the selected cell (pitch, volume, envelope …)</li>
-          <li><b>Bottom:</b> an overview of the whole effect with the play position and an oscilloscope per channel</li></ul>
+          <li><b>Bottom:</b> an overview of the whole effect – each channel's volume in its colour, with the play position – and next to it an oscilloscope per channel</li></ul>
         <h4>Good to know</h4>
         <ul><li>Everything can be undone with <b>Ctrl+Z</b></li>
           <li>Your work is backed up automatically – it is back at the next start even without saving</li>
