@@ -828,27 +828,55 @@
     g.fillStyle = cssVar('--line-2');
     for (let i = 1; i < r.stepStarts.length; i++) g.fillRect(Math.round((r.stepStarts[i] / n) * W), 0, dpr, H);
 
-    // Hüllkurve des Signals
+    // Lautstärke pro Kanal in den Kanalfarben, von der Mitte aus gestapelt (rohe Rechteckwellen wären nur ein Balken)
     const key = r;
     if (!overviewCache || overviewCache.key !== key || overviewCache.W !== W) {
-      const mins = new Float32Array(W), maxs = new Float32Array(W);
-      let peak = 1e-6;
-      for (let x = 0; x < W; x++) {
-        const a = Math.floor((x / W) * n), b = Math.max(a + 1, Math.floor(((x + 1) / W) * n));
-        let mn = 0, mx = 0;
-        for (let i = a; i < b && i < n; i++) { const v = (r.left[i] + r.right[i]) / 2; if (v < mn) mn = v; if (v > mx) mx = v; }
-        mins[x] = mn; maxs[x] = mx;
-        peak = Math.max(peak, -mn, mx);
+      // Lautstärke = halbe Spanne (max − min) in kurzen Abschnitten; Stille liegt beim Game Boy nicht bei 0 (DAC)
+      const CH = 512, nc = Math.ceil(n / CH);
+      const amps = [0, 1, 2, 3].map(() => new Float32Array(W));
+      for (let c = 0; c < 4; c++) {
+        const d = r.chans[c], chunk = new Float32Array(nc);
+        for (let k = 0; k < nc; k++) {
+          let mn = Infinity, mx = -Infinity;
+          for (let i = k * CH, e = Math.min(n, i + CH); i < e; i++) { const v = d[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+          chunk[k] = mx > mn ? (mx - mn) / 2 : 0;
+        }
+        for (let x = 0; x < W; x++) {
+          const f = (((x + 0.5) / W) * n) / CH - 0.5;
+          const k0 = Math.max(0, Math.min(nc - 1, Math.floor(f))), k1 = Math.min(nc - 1, k0 + 1), t = Math.max(0, Math.min(1, f - k0));
+          amps[c][x] = chunk[k0] * (1 - t) + chunk[k1] * t;
+        }
       }
-      overviewCache = { key, W, mins, maxs, peak };
+      let peak = 1e-6;
+      for (let x = 0; x < W; x++) { const sum = amps[0][x] + amps[1][x] + amps[2][x] + amps[3][x]; if (sum > peak) peak = sum; }
+      overviewCache = { key, W, amps, peak };
     }
-    const { mins, maxs, peak } = overviewCache;
-    const scale = (H / 2 - 4 * dpr) / Math.max(peak, 0.25);
-    g.fillStyle = cssVar('--accent');
-    for (let x = 0; x < W; x++) {
-      const y0 = H / 2 - maxs[x] * scale, y1 = H / 2 - mins[x] * scale;
-      g.fillRect(x, y0, 1, Math.max(1, y1 - y0));
+    const { amps, peak } = overviewCache;
+    const half = H / 2 - 4 * dpr;
+    const scale = half / Math.max(peak, 0.5);
+    const colors = ['--c1', '--c2', '--c3', '--c4'].map(cssVar);
+    const base = new Float32Array(W);
+    for (let c = 0; c < 4; c++) {
+      const A = amps[c];
+      let any = false;
+      for (let x = 0; x < W; x++) if (A[x] > 0.001) { any = true; break; }
+      if (!any) continue;
+      g.fillStyle = colors[c];
+      g.globalAlpha = 0.9;
+      for (let side = -1; side <= 1; side += 2) {
+        g.beginPath();
+        g.moveTo(0, H / 2 + side * base[0] * scale);
+        for (let x = 0; x < W; x++) g.lineTo(x + 0.5, H / 2 + side * (base[x] + A[x]) * scale);
+        for (let x = W - 1; x >= 0; x--) g.lineTo(x + 0.5, H / 2 + side * base[x] * scale);
+        g.closePath();
+        g.fill();
+      }
+      for (let x = 0; x < W; x++) base[x] += A[x];
     }
+    g.globalAlpha = 1;
+    // Schrittgrenzen als feine Lücke in der Fläche
+    g.fillStyle = cssVar('--stage');
+    for (let i = 1; i < r.stepStarts.length; i++) g.fillRect(Math.round((r.stepStarts[i] / n) * W), 0, dpr, H);
 
     // Abspielposition
     if (pos != null && pos >= 0) {
