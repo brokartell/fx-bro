@@ -4,61 +4,61 @@ const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 
-// FX-Bro-Symbol: der Bro aus Pixel Bro mit lila Kopfhörern auf FX-Gelb (32 × 32 Pixel, Entwurf izec313)
+// FX-Bro-Symbol: der Bro aus Pixel Bro mit lila Kopfhörern auf FX-Gelb (28 × 28 Pixel, Entwurf izec313; seit 0.5.2 ohne durchsichtigen Rand, damit es in der Taskleiste so groß wirkt wie andere Icons)
 const art = [
-  '................................',
-  '................................',
-  '....########################....',
-  '....########################....',
-  '..##aaaaaahhhhhhhhhhhhaaaaaa##..',
-  '..##aaaaaahhhhhhhhhhhhaaaaaa##..',
-  '..##aaaahhpppppppppppphhaaaa##..',
-  '..##aaaahhpppppppppppphhaaaa##..',
-  '..##aahhpppppppppppppppphhaa##..',
-  '..##aahhpppppppppppppppphhaa##..',
-  '..##aahhppsssssssssspppphhaa##..',
-  '..##aahhppsssssssssspppphhaa##..',
-  '..##hhhhsssssssssssssssshhhh##..',
-  '..##hhhhsssssssssssssssshhhh##..',
-  '..##hhhhsskkkksssskkkksshhhh##..',
-  '..##hhHHsskkkksssskkkkssHHhh##..',
-  '..##hhHHkkkkkkkkkkkkkkkkHHhh##..',
-  '..##hhHHkkkkkkkkkkkkkkkkHHhh##..',
-  '..##hhHHsskkkksssskkkkssHHhh##..',
-  '..##hhhhsskkkksssskkkksshhhh##..',
-  '..##aahhsssssssssssssssshhaa##..',
-  '..##aahhsssssssssssssssshhaa##..',
-  '..##aaaassssswwwwwwsssssaaaa##..',
-  '..##aaaassssswwwwwwsssssaaaa##..',
-  '..##aaaaaassssssssssssaaaaaa##..',
-  '..##aaaaaassssssssssssaaaaaa##..',
-  '..##aaaaaaaassssssssaaaaaaaa##..',
-  '..##aaaaaaaassssssssaaaaaaaa##..',
-  '....########################....',
-  '....########################....',
-  '................................',
-  '................................',
+  '..########################..',
+  '..########################..',
+  '##aaaaaahhhhhhhhhhhhaaaaaa##',
+  '##aaaaaahhhhhhhhhhhhaaaaaa##',
+  '##aaaahhpppppppppppphhaaaa##',
+  '##aaaahhpppppppppppphhaaaa##',
+  '##aahhpppppppppppppppphhaa##',
+  '##aahhpppppppppppppppphhaa##',
+  '##aahhppsssssssssspppphhaa##',
+  '##aahhppsssssssssspppphhaa##',
+  '##hhhhsssssssssssssssshhhh##',
+  '##hhhhsssssssssssssssshhhh##',
+  '##hhhhsskkkksssskkkksshhhh##',
+  '##hhHHsskkkksssskkkkssHHhh##',
+  '##hhHHkkkkkkkkkkkkkkkkHHhh##',
+  '##hhHHkkkkkkkkkkkkkkkkHHhh##',
+  '##hhHHsskkkksssskkkkssHHhh##',
+  '##hhhhsskkkksssskkkksshhhh##',
+  '##aahhsssssssssssssssshhaa##',
+  '##aahhsssssssssssssssshhaa##',
+  '##aaaassssswwwwwwsssssaaaa##',
+  '##aaaassssswwwwwwsssssaaaa##',
+  '##aaaaaassssssssssssaaaaaa##',
+  '##aaaaaassssssssssssaaaaaa##',
+  '##aaaaaaaassssssssaaaaaaaa##',
+  '##aaaaaaaassssssssaaaaaaaa##',
+  '..########################..',
+  '..########################..',
 ];
 const C = {
   '.': [0, 0, 0, 0], '#': [36, 26, 5, 255], a: [255, 176, 32, 255], h: [124, 92, 255, 255], H: [80, 56, 200, 255],
   p: [255, 122, 198, 255], s: [255, 214, 150, 255], k: [20, 20, 30, 255], w: [255, 255, 255, 255],
 };
-const N = art.length; // Rastergröße (32 × 32)
+const N = art.length; // Rastergröße (28 × 28)
 function px(x, y) {
   return C[art[y][x]];
 }
-/** Farbe eines Zielpixels: ab 32 px genau das Raster, darunter Mittelwert der überdeckten Rasterpunkte. */
+/** Farbe eines Zielpixels: ab doppelter Rastergröße genau das Raster (Pixel vergrößert),
+    darunter Mittelwert der überdeckten Rasterpunkte (z. B. 24 px für die Windows-Taskleiste). */
 function sample(x, y, size) {
-  if (size >= N) { const sc = size / N; return px(Math.floor(x / sc), Math.floor(y / sc)); }
+  if (size >= 2 * N) { const sc = size / N; return px(Math.floor(x / sc), Math.floor(y / sc)); }
   const f = N / size, acc = [0, 0, 0, 0];
-  let n = 0;
+  let w = 0;
   for (let yy = Math.floor(y * f); yy < Math.ceil((y + 1) * f); yy++) {
     for (let xx = Math.floor(x * f); xx < Math.ceil((x + 1) * f); xx++) {
-      const c = px(xx, yy); const al = c[3] / 255;
-      acc[0] += c[0] * al; acc[1] += c[1] * al; acc[2] += c[2] * al; acc[3] += c[3]; n++;
+      // Anteil, mit dem der Rasterpunkt das Zielpixel überdeckt
+      const ov = (Math.min(xx + 1, (x + 1) * f) - Math.max(xx, x * f)) * (Math.min(yy + 1, (y + 1) * f) - Math.max(yy, y * f));
+      if (ov <= 0) continue;
+      const c = px(xx, yy); const al = c[3] / 255 * ov;
+      acc[0] += c[0] * al; acc[1] += c[1] * al; acc[2] += c[2] * al; acc[3] += c[3] * ov; w += ov;
     }
   }
-  const a = acc[3] / n;
+  const a = acc[3] / w;
   return a ? [acc[0] / (acc[3] / 255), acc[1] / (acc[3] / 255), acc[2] / (acc[3] / 255), a].map(Math.round) : [0, 0, 0, 0];
 }
 
