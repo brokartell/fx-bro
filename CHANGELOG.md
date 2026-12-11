@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.4
+- Namensfeld oben genauso breit wie die Effekte-Liste, „Abspielen“ beginnt genau über den Schritten – alles schön in einer Flucht
+- Kanal-Oszilloskope: K1–K4 stehen jetzt links neben dem Kästchen statt in der Welle, die Welle hat oben und unten etwas Luft
+- Übersicht unten zeigt die Lautstärke jedes Kanals in seiner Farbe (übereinander gestapelt) statt eines vollen Balkens – man sieht, wann welcher Kanal spielt und wie er ausklingt; Schritte durch feine Linien getrennt
+- „Was ist neu?“ und die anderen Hilfe-Fenster ohne waagerechten Schieberegler – bei langem Inhalt wird nur senkrecht gescrollt, das Fenster ist etwas breiter
+
 ## 0.5.3
 - Neues Hilfe-Menü wie bei Pixel Bro: **Anleitung** (Erste Schritte, Schritte & Aktionen, die 4 Kanäle, Generator, Projekte, GB Studio, WAV), **Tastenkürzel** (F1) und **Was ist neu?**
 - Nach einem Update zeigt FX Bro einmal kurz, was neu ist
