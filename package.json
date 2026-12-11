@@ -1,8 +1,8 @@
 {
   "name": "fx-bro",
   "productName": "FX Bro",
-  "version": "0.5.1",
-  "description": "Game-Boy-Soundeffekt-Editor auf Deutsch",
+  "version": "0.5.2",
+  "description": "Editor für 8-Bit-Soundeffekte im Game-Boy-Klang",
   "author": "Jens Niebisch (Bro Kartell)",
   "license": "UNLICENSED",
   "private": true,
