@@ -44,4 +44,16 @@ const m = G.mutate(base, { rng: seeded(9) });
 assert.deepStrictEqual(base, copy, 'Original verändert');
 assert.notDeepStrictEqual(m, base, 'Variante gleicht dem Original');
 assert.strictEqual(m.steps.length, base.steps.length);
+
+// Hilfe: Version in app.js passt zu package.json, Texte vollständig in beiden Sprachen
+const fs = require('fs');
+const path = require('path');
+const pkg = require('../package.json');
+const appSrc = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
+assert.strictEqual((appSrc.match(/const APP_VERSION = '([^']+)'/) || [])[1], pkg.version, 'APP_VERSION in app.js ≠ package.json');
+require('../src/help.js');
+const HELP = globalThis.FXHelp;
+for (const e of HELP.WHATS_NEW) assert.ok(e.v && e.de && e.en && e.itemsDe.length && e.itemsDe.length === e.itemsEn.length, 'Was ist neu: ' + e.v);
+for (const c of HELP.GUIDE) assert.ok(c.id && c.de && c.en && c.deBody && c.enBody, 'Anleitung: ' + c.id);
+for (const r of HELP.SHORTCUTS) assert.strictEqual(r.length, 4, 'Tastenkürzel: ' + r[0]);
 console.log('Projekt- und Generator-Test OK');
