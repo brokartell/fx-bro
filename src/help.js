@@ -5,7 +5,7 @@
   'use strict';
 
   const WHATS_NEW = [
-    { v: '0.5.2', de: 'Hilfe mit Anleitung', en: 'Help with a guide',
+    { v: '0.5.3', de: 'Hilfe mit Anleitung', en: 'Help with a guide',
       itemsDe: ['<b>Hilfe → Anleitung</b> erklärt FX Bro Schritt für Schritt – von den Schritten und Kanälen bis zum Export für GB Studio',
         '<b>Hilfe → Tastenkürzel</b> (F1) zeigt alle Tasten auf einen Blick',
         '<b>Hilfe → Was ist neu?</b> – dieses Fenster erscheint nach jedem Update einmal von selbst'],
