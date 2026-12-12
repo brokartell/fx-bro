@@ -1525,6 +1525,7 @@
     stop();
     saveState(); // Projekt bleibt im Programm erhalten und ist nach dem Neustart wieder da
     showBanner({ title: t('updInstalling'), text: t('updInstallingText') });
+    await new Promise((r) => setTimeout(r, 3000)); // Hinweis lesbar lassen, bevor das Fenster zugeht
     const ok = await native.installUpdate();
     if (!ok) { hideBanner(); toast(t('updInstallFailed')); }
   }
