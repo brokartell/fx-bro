@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+- Deutlicherer Hinweis beim Update: FX Bro sagt jetzt, dass es sich schließt und nach etwa 20 Sekunden von selbst wieder startet – bitte in der Zeit nicht selbst öffnen. Der Hinweis bleibt lang genug stehen, um ihn zu lesen
+- Bei „Später“ steht dabei, nach dem Schließen etwa 20 Sekunden zu warten, bevor man FX Bro wieder öffnet
+
 ## 0.6.0
 - Melodien & Jingles: Noten über die Tastatur eingeben wie auf einem Klavier (untere Buchstabenreihe = eine Oktave, Reihe darüber = die nächste, Zahlen = Halbtöne). Jede Note wird kurz angespielt und springt einen Schritt weiter, am Ende kommt automatisch ein neuer Schritt dazu
 - Taste 1 = Pause, + / − = Oktave (Anzeige über der Tabelle)

@@ -12,7 +12,7 @@
   const KEY_PROJECT = 'fxbro.project';
   const KEY_PREFS = 'fxbro.prefs';
   const SR = 44100;
-  const APP_VERSION = '0.6.0'; // muss zu package.json passen (prüft npm test)
+  const APP_VERSION = '0.6.1'; // muss zu package.json passen (prüft npm test)
 
   // ---------- Zustand ----------
   const hadStoredState = !!(readJson(KEY_PREFS) || readJson(KEY_PROJECT) || readJson(KEY_EFFECT)); // schon mal benutzt?
@@ -1525,6 +1525,7 @@
     stop();
     saveState(); // Projekt bleibt im Programm erhalten und ist nach dem Neustart wieder da
     showBanner({ title: t('updInstalling'), text: t('updInstallingText') });
+    await new Promise((r) => setTimeout(r, 3000)); // Hinweis lesbar lassen, bevor das Fenster zugeht
     const ok = await native.installUpdate();
     if (!ok) { hideBanner(); toast(t('updInstallFailed')); }
   }
