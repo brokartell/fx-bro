@@ -9,7 +9,15 @@
 })(typeof self !== 'undefined' ? self : this, function (E) {
   'use strict';
 
-  const KINDS = ['coin', 'jump', 'laser', 'explosion', 'hit', 'powerup', 'blip', 'win', 'lose', 'random'];
+  // Gruppen für die Knöpfe im Generator (Reihenfolge = Anzeige)
+  const GROUPS = [
+    { id: 'action', kinds: ['jump', 'land', 'footstep', 'punch', 'hit', 'laser', 'explosion'] },
+    { id: 'items', kinds: ['coin', 'pickup', 'powerup', 'heal', 'chest'] },
+    { id: 'world', kinds: ['door', 'teleport', 'splash', 'alarm'] },
+    { id: 'menu', kinds: ['blip', 'confirm', 'cancel', 'talk'] },
+    { id: 'jingles', kinds: ['win', 'lose', 'random'] },
+  ];
+  const KINDS = GROUPS.flatMap((g) => g.kinds);
   const CHORDS = [[0, 4, 7], [0, 3, 7], [0, 5, 7], [0, 4, 7, 11], [0, 2, 4, 7]];
 
   function tools(rng) {
@@ -97,6 +105,147 @@
     },
     blip(T) {
       return [[T.int(3, 7), { 1: play({ note: T.int(70, 94), duty: T.int(0, 3), vol: T.int(10, 14), envDir: -1, envPace: T.int(1, 2) }) }]];
+    },
+    // ---- Aktion ----
+    land(T) {
+      const note = T.int(36, 45), duty = T.int(1, 2);
+      return [
+        [2, {
+          1: play({ note, duty, vol: T.int(10, 13), envDir: -1, envPace: 1 }),
+          3: play({ shift: T.int(6, 8), div: T.int(3, 5), short: false, vol: T.int(12, 15), envDir: -1, envPace: T.int(1, 2) }),
+        }],
+        [T.int(6, 10), { 1: change({ note: note - T.int(4, 7), duty }) }],
+      ];
+    },
+    footstep(T) {
+      const rows = [[T.int(4, 7), { 3: play({ shift: T.int(5, 8), div: T.int(2, 5), short: false, vol: T.int(9, 13), envDir: -1, envPace: 1 }) }]];
+      if (T.chance(0.35)) rows.push([T.int(3, 5), { 3: change({ shift: T.int(8, 10), div: 3, short: false }) }]);
+      return rows;
+    },
+    punch(T) {
+      // „Wusch“ (Rauschen wird lauter und dunkler), dann Aufprall mit tiefem Ton
+      const s = T.int(1, 3), n = T.int(2, 4), note = T.int(36, 46), duty = T.int(0, 1);
+      const rows = [[2, { 3: play({ shift: s, div: T.int(0, 2), short: false, vol: T.int(5, 8), envDir: 1, envPace: 1 }) }]];
+      for (let i = 1; i < n; i++) rows.push([2, { 3: change({ shift: s + i, div: 1, short: false }) }]);
+      rows.push([2, {
+        1: play({ note, duty, vol: 14, envDir: -1, envPace: 1 }),
+        3: play({ shift: T.int(4, 6), div: T.int(1, 3), short: false, vol: 15, envDir: -1, envPace: T.int(1, 2) }),
+      }]);
+      rows.push([T.int(6, 10), { 1: change({ note: note - T.int(5, 9), duty }) }]);
+      return rows;
+    },
+    // ---- Gegenstände ----
+    pickup(T) {
+      const note = T.int(72, 84), duty = T.int(1, 2), up = T.pick([5, 7, 12]);
+      const rows = [
+        [T.int(2, 3), { 1: play({ note, duty, vol: T.int(11, 14), envDir: -1, envPace: 0 }) }],
+        [T.int(2, 3), { 1: play({ note: note + up, duty, vol: 13, envDir: -1, envPace: 0 }) }],
+      ];
+      if (T.chance(0.5)) rows.push([2, { 1: play({ note: note + up + T.pick([4, 5]), duty, vol: 13, envDir: -1, envPace: 0 }) }]);
+      rows[rows.length - 1][0] = T.int(10, 16);
+      rows[rows.length - 1][1][1].envPace = T.int(2, 4);
+      return rows;
+    },
+    heal(T) {
+      const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
+      const base = T.int(60, 69), n = T.int(5, 8), len = T.int(3, 4), duty = 2;
+      return Array.from({ length: n }, (_, i) => {
+        const last = i === n - 1;
+        return [last ? T.int(18, 26) : len, { 1: play({ note: base + SCALE[i], duty, vol: last ? 11 : 9, envDir: -1, envPace: last ? T.int(4, 6) : 0 }) }];
+      });
+    },
+    chest(T) {
+      // Klack, dann ein aufsteigender Glitzerton
+      const chord = T.pick(CHORDS), base = T.int(67, 76), n = T.int(5, 8), duty = T.int(1, 2);
+      const rows = [[T.int(3, 4), { 3: play({ shift: T.int(2, 4), div: 1, short: true, vol: 12, envDir: -1, envPace: 1 }) }]];
+      rows.push([T.int(2, 4), {}]);
+      for (let i = 0; i < n; i++) {
+        const last = i === n - 1;
+        const note = Math.min(104, base + chord[i % chord.length] + 12 * Math.floor(i / chord.length));
+        rows.push([last ? T.int(14, 22) : T.int(1, 2), { 1: play({ note, duty, vol: last ? 12 : 10, envDir: -1, envPace: last ? T.int(3, 5) : 0 }) }]);
+      }
+      return rows;
+    },
+    // ---- Welt ----
+    door(T) {
+      if (T.chance(0.5)) {
+        // Knarzen: tiefer, kratziger Ton, der leicht hin und her wackelt, am Ende ein Rumms
+        const base = T.int(38, 46), n = T.int(4, 7), rows = [];
+        for (let i = 0; i < n; i++) {
+          const note = base + T.pick([0, 1, -1, 2]);
+          rows.push([T.int(2, 4), { 1: i === 0 ? play({ note, duty: 0, vol: T.int(8, 11), envDir: -1, envPace: 0 }) : change({ note, duty: 0 }) }]);
+        }
+        rows.push([T.int(8, 12), { 1: OFF, 3: play({ shift: T.int(6, 8), div: T.int(3, 5), short: false, vol: 14, envDir: -1, envPace: 2 }) }]);
+        return rows;
+      }
+      // Klacken (Klinke), kurze Pause, Rumms
+      return [
+        [T.int(2, 3), { 3: play({ shift: T.int(1, 3), div: 1, short: true, vol: 11, envDir: -1, envPace: 1 }) }],
+        [T.int(4, 8), {}],
+        [T.int(8, 12), { 3: play({ shift: T.int(6, 8), div: T.int(3, 5), short: false, vol: 15, envDir: -1, envPace: 2 }) }],
+      ];
+    },
+    teleport(T) {
+      // schnelles Auf und Ab, das nach oben (oder unten) wandert
+      const n = T.int(12, 18), base = T.int(50, 60), jump = T.pick([7, 12]), dir = T.chance(0.7) ? 1 : -1, step = T.int(1, 2), duty = T.int(0, 2);
+      return Array.from({ length: n }, (_, i) => {
+        const note = Math.max(30, Math.min(104, base + (dir > 0 ? i : n - i) * step + (i % 2 ? jump : 0)));
+        return [1, { 1: i === 0 ? play({ note, duty, vol: 12, envDir: -1, envPace: 0 }) : change({ note, duty }) }];
+      }).concat([[1, { 1: OFF }]]);
+    },
+    splash(T) {
+      // „Plopp“ (Ton fällt schnell), dann Rauschen, das dunkler wird
+      const note = T.int(55, 64), duty = T.int(1, 2), s = T.int(1, 3);
+      return [
+        [2, {
+          1: play({ note, duty, vol: 11, envDir: -1, envPace: 1 }),
+          3: play({ shift: s, div: T.int(0, 2), short: false, vol: 13, envDir: -1, envPace: T.int(3, 4) }),
+        }],
+        [T.int(3, 5), { 1: change({ note: note - T.int(8, 12), duty }), 3: change({ shift: s + 1, div: 1, short: false }) }],
+        [T.int(10, 18), { 1: OFF, 3: change({ shift: s + T.int(2, 3), div: 2, short: false }) }],
+      ];
+    },
+    alarm(T) {
+      const note = T.int(76, 86), duty = T.int(1, 2), reps = T.int(3, 4), rows = [];
+      if (T.chance(0.5)) {
+        // Sirene: zwei Töne im Wechsel
+        const low = note - T.pick([4, 5, 7]), len = T.int(6, 9);
+        for (let i = 0; i < reps * 2; i++) rows.push([len, { 1: i === 0 ? play({ note, duty, vol: 13, envDir: -1, envPace: 0 }) : change({ note: i % 2 ? low : note, duty }) }]);
+      } else {
+        // Piepen mit Pausen
+        const on = T.int(5, 8), off = T.int(4, 6);
+        for (let i = 0; i < reps; i++) {
+          rows.push([on, { 1: play({ note, duty, vol: 13, envDir: -1, envPace: 0 }) }]);
+          rows.push([off, { 1: OFF }]);
+        }
+        return rows;
+      }
+      rows.push([1, { 1: OFF }]);
+      return rows;
+    },
+    // ---- Menü & Text ----
+    confirm(T) {
+      const note = T.int(72, 82), duty = T.int(1, 2);
+      return [
+        [T.int(3, 4), { 1: play({ note, duty, vol: 12, envDir: -1, envPace: 0 }) }],
+        [T.int(8, 12), { 1: play({ note: note + T.pick([5, 7, 12]), duty, vol: 13, envDir: -1, envPace: T.int(2, 3) }) }],
+      ];
+    },
+    cancel(T) {
+      const note = T.int(62, 72), duty = T.int(0, 1);
+      return [
+        [T.int(3, 4), { 1: play({ note, duty, vol: 12, envDir: -1, envPace: 0 }) }],
+        [T.int(8, 12), { 1: play({ note: note - T.pick([5, 6, 7]), duty, vol: 12, envDir: -1, envPace: T.int(2, 3) }) }],
+      ];
+    },
+    talk(T) {
+      // ein paar „Silben“ mit kleinen Pausen, wie Plappern in einer Textbox
+      const base = T.int(62, 76), duty = T.int(1, 2), n = T.int(3, 5), rows = [];
+      for (let i = 0; i < n; i++) {
+        rows.push([T.int(2, 4), { 1: play({ note: base + T.int(-3, 3), duty, vol: T.int(10, 12), envDir: -1, envPace: 1 }) }]);
+        if (i < n - 1) rows.push([T.int(1, 3), { 1: OFF }]);
+      }
+      return rows;
     },
     // Jingles: kleine Melodie auf K2, dazu (ohne GB-Studio-Modus) Begleitung auf K1 und Bass auf K3
     win(T, gbs) {
@@ -201,5 +350,5 @@
     return E.normalizeEffect(eff);
   }
 
-  return { KINDS, generate, mutate };
+  return { KINDS, GROUPS, generate, mutate };
 });

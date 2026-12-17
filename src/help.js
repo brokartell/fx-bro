@@ -213,8 +213,14 @@
     { id: 'gen', de: 'Generator & Beispiele', en: 'Generator & examples',
       deBody: `<p class="gd-lead">Kein Plan, wo du anfangen sollst? Lass FX Bro einen Effekt vorschlagen und pass ihn dann an.</p>
         <h4>Generator</h4>
-        <ul><li>Links unten: <b>Münze, Sprung, Laser, Explosion, Treffer, Power-up, Blip</b>, die Jingles <b>Geschafft</b> und <b>Game Over</b> oder <b>Zufall</b></li>
+        <ul><li>Links unten, sortiert in fünf Reiter:
+            <b>Aktion</b> (Sprung, Landung, Schritt, Schlag, Treffer, Laser, Explosion),
+            <b>Dinge</b> (Münze, Aufheben, Power-up, Heilen, Truhe),
+            <b>Welt</b> (Tür, Teleport, Platsch, Alarm),
+            <b>Menü</b> (Blip, Bestätigen, Abbrechen, Sprechen) und
+            <b>Jingles</b> (Geschafft, Game Over, Zufall)</li>
           <li>Jeder Klick baut einen neuen, zufälligen Effekt dieser Art – einfach so lange klicken, bis einer passt</li>
+          <li>Der Unterschied zu den Beispielen: Ein Beispiel klingt immer gleich, der Generator würfelt bei jedem Klick neu</li>
           <li>Er ersetzt den aktuellen Effekt. Gefiel der vorige besser: <b>Strg+Z</b></li></ul>
         <h4>Variieren</h4>
         <ul><li><b>Variieren</b> (auch im Menü Sound) wandelt den aktuellen Effekt leicht ab – gut für mehrere ähnliche Sounds, z. B. drei verschiedene Treffer</li></ul>
@@ -222,8 +228,14 @@
         <ul><li>Unter „Beispiel laden …“ liegen fertige Effekte zum Anhören und Lernen. Schau dir an, wie sie gebaut sind, und ändere sie nach Lust und Laune</li></ul>`,
       enBody: `<p class="gd-lead">No idea where to start? Let FX Bro suggest an effect and then adjust it.</p>
         <h4>Generator</h4>
-        <ul><li>Bottom left: <b>Coin, Jump, Laser, Explosion, Hit, Power-up, Blip</b>, the jingles <b>Victory</b> and <b>Game over</b> or <b>Random</b></li>
+        <ul><li>Bottom left, sorted into five tabs:
+            <b>Action</b> (Jump, Landing, Footstep, Punch, Hit, Laser, Explosion),
+            <b>Items</b> (Coin, Pick up, Power-up, Heal, Chest),
+            <b>World</b> (Door, Teleport, Splash, Alarm),
+            <b>Menu</b> (Blip, Confirm, Cancel, Talk) and
+            <b>Jingles</b> (Victory, Game over, Random)</li>
           <li>Every click builds a new random effect of that kind – just keep clicking until one fits</li>
+          <li>The difference to the examples: an example always sounds the same, the generator rolls the dice on every click</li>
           <li>It replaces the current effect. Liked the previous one better? <b>Ctrl+Z</b></li></ul>
         <h4>Mutate</h4>
         <ul><li><b>Mutate</b> (also in the Sound menu) changes the current effect slightly – good for several similar sounds, e.g. three different hits</li></ul>
