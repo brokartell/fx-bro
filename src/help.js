@@ -5,6 +5,15 @@
   'use strict';
 
   const WHATS_NEW = [
+    { v: '0.7.0', de: '13 neue Sorten im Generator', en: '13 new kinds in the generator',
+      itemsDe: ['Neu: <b>Landung, Schritt, Schlag, Aufheben, Heilen, Truhe, Tür, Teleport, Platsch, Alarm, Bestätigen, Abbrechen</b> und <b>Sprechen</b>',
+        'Die Knöpfe sind jetzt in fünf <b>Reiter</b> sortiert: Aktion · Dinge · Welt · Menü · Jingles',
+        'Jeder Klick würfelt einen neuen Sound dieser Art – einfach klicken, bis einer passt',
+        'Alle neuen Sorten nutzen nur Kanal 2 und 4 und klingen damit auch in GB Studio'],
+      itemsEn: ['New: <b>Landing, Footstep, Punch, Pick up, Heal, Chest, Door, Teleport, Splash, Alarm, Confirm, Cancel</b> and <b>Talk</b>',
+        'The buttons are now sorted into five <b>tabs</b>: Action · Items · World · Menu · Jingles',
+        'Every click rolls a new sound of that kind – just keep clicking until one fits',
+        'All new kinds only use channels 2 and 4, so they also sound right in GB Studio'] },
     { v: '0.6.0', de: 'Melodien & Jingles', en: 'Melodies & jingles',
       itemsDe: ['<b>Noten über die Tastatur</b> eingeben wie auf einem Klavier – jede Note springt einen Schritt weiter, am Ende kommt ein neuer Schritt dazu',
         '<b>Klaviatur</b> unter der Tonhöhe: Note einfach anklicken statt am Regler zu suchen',
