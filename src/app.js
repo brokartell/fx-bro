@@ -12,7 +12,7 @@
   const KEY_PROJECT = 'fxbro.project';
   const KEY_PREFS = 'fxbro.prefs';
   const SR = 44100;
-  const APP_VERSION = '0.6.1'; // muss zu package.json passen (prüft npm test)
+  const APP_VERSION = '0.7.0'; // muss zu package.json passen (prüft npm test)
 
   // ---------- Zustand ----------
   const hadStoredState = !!(readJson(KEY_PREFS) || readJson(KEY_PROJECT) || readJson(KEY_EFFECT)); // schon mal benutzt?
@@ -735,17 +735,30 @@
   function fillGenerator() {
     const box = $('#genButtons');
     box.innerHTML = '';
-    const K = t('genKinds');
-    for (const kind of G.KINDS) {
-      const b = el('button', 'btn small');
-      b.textContent = K[kind];
-      b.title = t('genTitle');
-      b.addEventListener('click', () => {
-        const ef = G.generate(kind, { gbs: prefs.gbs, name: uniqueName(K[kind]) });
-        loadEffect(ef);
-        play();
-      });
-      box.appendChild(b);
+    const K = t('genKinds'), GR = t('genGroups'), GS = t('genGroupsShort');
+    if (!G.GROUPS.some((g) => g.id === prefs.genGroup)) prefs.genGroup = G.GROUPS[0].id;
+    const tabs = el('div', 'seg gen-tabs');
+    for (const group of G.GROUPS) {
+      const tb = el('button', group.id === prefs.genGroup ? 'on' : '');
+      tb.type = 'button';
+      tb.textContent = GS[group.id];
+      tb.title = GR[group.id];
+      tb.addEventListener('click', () => { prefs.genGroup = group.id; savePrefs(); fillGenerator(); });
+      tabs.appendChild(tb);
+    }
+    box.appendChild(tabs);
+    for (const group of G.GROUPS.filter((g) => g.id === prefs.genGroup)) {
+      for (const kind of group.kinds) {
+        const b = el('button', 'btn small');
+        b.textContent = K[kind];
+        b.title = t('genTitle');
+        b.addEventListener('click', () => {
+          const ef = G.generate(kind, { gbs: prefs.gbs, name: uniqueName(K[kind]) });
+          loadEffect(ef);
+          play();
+        });
+        box.appendChild(b);
+      }
     }
   }
   function mutateEffect() {

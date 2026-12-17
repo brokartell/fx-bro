@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+- Generator: 13 neue Sorten – Landung, Schritt, Schlag, Aufheben, Heilen, Truhe, Tür, Teleport, Platsch, Alarm, Bestätigen, Abbrechen und Sprechen
+- Die Generator-Knöpfe sind in fünf Reiter sortiert (Aktion · Dinge · Welt · Menü · Jingles), der gewählte Reiter bleibt gemerkt
+- Alle neuen Sorten nutzen nur Kanal 2 und 4 und klingen damit auch in GB Studio
+- Anleitung: Kapitel „Generator & Beispiele“ erklärt die Reiter und den Unterschied zwischen Beispiel und Generator
+
 ## 0.6.1
 - Deutlicherer Hinweis beim Update: FX Bro sagt jetzt, dass es sich schließt und nach etwa 20 Sekunden von selbst wieder startet – bitte in der Zeit nicht selbst öffnen. Der Hinweis bleibt lang genug stehen, um ihn zu lesen
 - Bei „Später“ steht dabei, nach dem Schließen etwa 20 Sekunden zu warten, bevor man FX Bro wieder öffnet
